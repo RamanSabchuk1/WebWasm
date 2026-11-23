@@ -33,6 +33,11 @@
 	white-space: normal;
 }
 
+/* The note is free text: keep the line breaks and tabs the user typed. */
+.note {
+	white-space: pre-wrap;
+}
+
 .company-photo {
 	display: block;
 	max-width: 100%;

@@ -56,6 +56,8 @@
 									{
 										<dt>@T.Companies.LegalType</dt>
 										<dd>@OrDash(context.CompanyInfo.LegalType)</dd>
+										<dt>@T.Companies.Note</dt>
+										<dd class="note">@OrDash(context.CompanyInfo.Note)</dd>
 										<dt>@T.Companies.Location</dt>
 										<dd class="tabular">@T.Companies.Coordinates(T.FormatNumber(context.Location.Latitude, 6), T.FormatNumber(context.Location.Longitude, 6))</dd>
 										@if (!string.IsNullOrEmpty(context.CompanyInfo.Photo))

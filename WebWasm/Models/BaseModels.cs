@@ -17,7 +17,8 @@ public record CreditCardInfo(Guid Id, Guid UserInfoId, string MaskedCard, DateTi
 // (активность пользователя живёт на UserInfo.IsActive). SecurityClearanceLevel — позиционный (как в backend DTO),
 // дефолт Public не мешает STJ-десериализации (отсутствует в JSON → Public).
 public record User(Guid Id, string Login, bool UserVerified, UserInfo UserInfo, ICollection<RoleType> Roles, DataSecurityLevel SecurityClearanceLevel = DataSecurityLevel.Public);
-public record UpdateCompany(Location Location, string Photo, string Name, string Address, string CorporateEmail, double Rebate);
+// Note = null: backend оставляет прежнюю заметку компании.
+public record UpdateCompany(Location Location, string Photo, string Name, string Address, string CorporateEmail, double Rebate, string? Note);
 // Форма совпадает с backend CompanyDto (Kliffort.Application/Shared/Models/CompanyDto.cs): IsActive + позиционный SecurityClearanceLevel.
 // CompanyType/Created — init-члены (как UserInfo.Passport): не ломают позиционный конструктор/STJ (нет в JSON → дефолт).
 public record Company(Guid Id, string Name, double Rebate, bool IsActive, Guid RegionId, Location Location, CompanyInfo? CompanyInfo, ICollection<Vehicle> Vehicles, ICollection<Producer> Producers, DataSecurityLevel SecurityClearanceLevel = DataSecurityLevel.Public)
@@ -27,8 +28,11 @@ public record Company(Guid Id, string Name, double Rebate, bool IsActive, Guid R
 	// У компаний до миграции 20260825200959_AddCreatedToCompany = DateTime.MinValue (0001-01-01) — НЕ отображать.
 	public DateTime Created { get; init; }
 }
-public record CompanyInfo(Guid Id, string Address, string CorporateEmail, string UNP, BankAccount BankAccount, string LegalType, string Photo);
-public record Delivery(Guid Id, uint NetoWeight, uint GrossWeight, uint AppliedWeight, string State, string? BatchNumber, decimal DeliveryCost, Driver? Driver);
+// Note — свободный текст (сейчас ФИО директора), null у компаний, созданных до появления поля.
+public record CompanyInfo(Guid Id, string Address, string CorporateEmail, string UNP, BankAccount BankAccount, string LegalType, string Photo, string? Note);
+public record Delivery(Guid Id, uint NetoWeight, uint GrossWeight, uint AppliedWeight, string State, BatchInfo? BatchInfo, decimal DeliveryCost, Driver? Driver);
+// ТТН доставки: серия бланка (до 2 латинских букв), номер и дата накладной.
+public record BatchInfo(int Number, string Serial, DateTime Date);
 public record Driver(Guid Id, string Photo, ICollection<Vehicle>? Vehicles, UserInfo? UserInfo);
 public record Level(Guid Id, byte CalculationAlgorithm, LevelType Type, ICollection<Triangle> Triangles, LevelInfo? Info);
 public record LevelInfo(Guid Id, Guid LevelId, Dictionary<uint, PriceInfo> Info);
@@ -61,7 +65,7 @@ public record CalculationInfoRequest(ICollection<Guid> OrderIds);
 public record MaterialTypeInfo(Guid? ParentId, string Name, string Description, double Solidity, string Photo);
 public record UpdateProducer(ICollection<ProducerWorkingTime> ProducerWorkingTime);
 public record UpdateRegion(string Name, string TimeZone);
-public record CreateCompany(Location Location, BankAccount BankAccount, string Photo, string Name, string Address, string CorporateEmail, string UNP, string LegalType, double Rebate);
+public record CreateCompany(Location Location, BankAccount BankAccount, string Photo, string Name, string Address, string CorporateEmail, string UNP, string LegalType, double Rebate, string Note);
 public record CompanyUpdate(Guid CompanyId, UpdateCompany Data);
 
 /// <summary>Result of the company form: a new company or changes to an existing one (C# 15 union, closed set).</summary>

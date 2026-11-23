@@ -399,4 +399,6 @@ public partial class OrderDetails(ApiClient apiClient, CashService cashService, 
 		OrDash(userInfo is null ? null : string.Join(' ', new[] { userInfo.FirstName, userInfo.MiddleName, userInfo.LastName }.Where(n => !string.IsNullOrWhiteSpace(n))));
 
 	private static string OrDash(string? value) => string.IsNullOrWhiteSpace(value) ? Texts.Dash : value;
+
+	private string FormatBatch(BatchInfo? batch) => batch is null ? Texts.Dash : $"{batch.Serial} {batch.Number}, {T.FormatDate(batch.Date)}";
 }

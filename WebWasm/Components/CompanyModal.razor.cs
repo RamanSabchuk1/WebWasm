@@ -19,6 +19,7 @@ public partial class CompanyModal
 	private string _bankNumber = string.Empty;
 	private string _bic = string.Empty;
 	private string _photo = string.Empty;
+	private string _note = string.Empty;
 	private double _rebate;
 	private Location? _location;
 	private bool _showErrors;
@@ -42,6 +43,7 @@ public partial class CompanyModal
 				_bankNumber = info?.BankAccount.BankNumber ?? string.Empty;
 				_bic = info?.BankAccount.BIC ?? string.Empty;
 				_photo = info?.Photo ?? string.Empty;
+				_note = info?.Note ?? string.Empty;
 				_rebate = EditingCompany.Rebate;
 				_location = EditingCompany.Location;
 			}
@@ -60,6 +62,7 @@ public partial class CompanyModal
 		_bankNumber = string.Empty;
 		_bic = string.Empty;
 		_photo = string.Empty;
+		_note = string.Empty;
 		_rebate = 0;
 		_location = null;
 		_showErrors = false;
@@ -78,6 +81,8 @@ public partial class CompanyModal
 		!string.IsNullOrWhiteSpace(_legalType) &&
 		!string.IsNullOrWhiteSpace(_bankNumber) &&
 		!string.IsNullOrWhiteSpace(_bic) &&
+		// Заметка обязательна только при создании: у старых компаний её нет, и редактирование не должно требовать её заполнить.
+		(IsEditMode || !string.IsNullOrWhiteSpace(_note)) &&
 		_location is not null;
 
 	private async Task HandleSubmit()
@@ -89,8 +94,8 @@ public partial class CompanyModal
 		}
 
 		CompanySubmit submit = EditingCompany is { } editing
-			? new CompanyUpdate(editing.Id, new UpdateCompany(_location, _photo, _name, _address, _corporateEmail, _rebate))
-			: new CreateCompany(_location, new BankAccount(_bankNumber, _bic), _photo, _name, _address, _corporateEmail, _unp, _legalType, _rebate);
+			? new CompanyUpdate(editing.Id, new UpdateCompany(_location, _photo, _name, _address, _corporateEmail, _rebate, string.IsNullOrWhiteSpace(_note) ? null : _note))
+			: new CreateCompany(_location, new BankAccount(_bankNumber, _bic), _photo, _name, _address, _corporateEmail, _unp, _legalType, _rebate, _note);
 
 		await OnSubmit.InvokeAsync(submit);
 	}

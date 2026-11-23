@@ -403,7 +403,7 @@ else
 										{
 											<tr @key="d.Id">
 												<td>@d.State</td>
-												<td class="tabular">@OrDash(d.BatchNumber)</td>
+												<td class="tabular nowrap">@FormatBatch(d.BatchInfo)</td>
 												<td class="num nowrap">@T.FormatMoney(d.DeliveryCost)</td>
 												<td class="num nowrap">@FormatWeight(d.NetoWeight) / @FormatWeight(d.GrossWeight) / @FormatWeight(d.AppliedWeight)</td>
 												<td>

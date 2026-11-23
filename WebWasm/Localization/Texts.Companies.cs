@@ -21,6 +21,8 @@ public sealed class CompaniesTexts(Language language) : TextBase(language)
 	public string UnpValue(string unp) => T($"УНП {unp}", $"UNP {unp}");
 	public string CorporateEmail => T("Корпоративная почта", "Corporate email");
 	public string LegalType => T("Правовая форма", "Legal form");
+	public string Note => T("Заметка", "Note");
+	public string NotePlaceholder => T("Например, ФИО директора", "For example, director's full name");
 	public string Rebate => T("Скидка", "Rebate");
 	public string Location => T("Местоположение", "Location");
 	public string Coordinates(string latitude, string longitude) => T($"{latitude}; {longitude}", $"{latitude}, {longitude}");
