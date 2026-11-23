@@ -81,8 +81,7 @@ public partial class CompanyModal
 		!string.IsNullOrWhiteSpace(_legalType) &&
 		!string.IsNullOrWhiteSpace(_bankNumber) &&
 		!string.IsNullOrWhiteSpace(_bic) &&
-		// Заметка обязательна только при создании: у старых компаний её нет, и редактирование не должно требовать её заполнить.
-		(IsEditMode || !string.IsNullOrWhiteSpace(_note)) &&
+		!string.IsNullOrWhiteSpace(_note) &&
 		_location is not null;
 
 	private async Task HandleSubmit()
@@ -94,7 +93,7 @@ public partial class CompanyModal
 		}
 
 		CompanySubmit submit = EditingCompany is { } editing
-			? new CompanyUpdate(editing.Id, new UpdateCompany(_location, _photo, _name, _address, _corporateEmail, _rebate, string.IsNullOrWhiteSpace(_note) ? null : _note))
+			? new CompanyUpdate(editing.Id, new UpdateCompany(_location, _photo, _name, _address, _corporateEmail, _rebate, _note))
 			: new CreateCompany(_location, new BankAccount(_bankNumber, _bic), _photo, _name, _address, _corporateEmail, _unp, _legalType, _rebate, _note);
 
 		await OnSubmit.InvokeAsync(submit);
