@@ -163,6 +163,15 @@ public sealed class OrdersTexts(Language language) : TextBase(language)
 	public string TimeUpdated => T("Время доставки изменено", "Delivery time changed");
 	public string TimeSaveFailed(string reason) => T($"Не удалось изменить время доставки: {reason}", $"Could not change the delivery time: {reason}");
 
+	// Order details: comment
+	public string Comment => T("Комментарий", "Comment");
+	public string EditComment => T("Изменить комментарий", "Edit the comment");
+	public string CommentHint => T(
+		"Комментарий перезапишется целиком, его увидит покупатель. Пустое поле стирает комментарий.",
+		"The comment is replaced as a whole and the buyer sees it. An empty field erases the comment.");
+	public string CommentUpdated => T("Комментарий сохранён", "Comment saved");
+	public string CommentSaveFailed(string reason) => T($"Не удалось сохранить комментарий: {reason}", $"Could not save the comment: {reason}");
+
 	// Order details: deliveries and drivers
 	public string Deliveries => T("Доставки", "Deliveries");
 	public string NoDeliveries => T("Доставок нет", "No deliveries");

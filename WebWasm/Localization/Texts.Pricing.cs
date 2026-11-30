@@ -88,8 +88,19 @@ public sealed class PricingTexts(Language language) : TextBase(language)
 		"Global" => T("Глобальный", "Global"),
 		"Company" => T("Компания", "Company"),
 		"MaterialType" => T("Тип материала", "Material type"),
+		"LoadingPlace" => T("Точка погрузки", "Loading place"),
 		_ => scope,
 	};
+
+	public string ChoosePlace => T("Выберите точку погрузки", "Choose a loading place");
+	public string ChoosePlaceHint => T(
+		"Здесь задаются НДС и Fee материала этой точки: они перебивают значения компании поставщика.",
+		"VAT and Fee of this place's material are set here: they override the supplier company's values.");
+	public string ExemptValue => T("освобождена от НДС", "VAT exempt");
+	public string ExemptLabel => T("Освобождена от НДС законом", "Exempt from VAT by law");
+	public string ExemptHint => T(
+		"В расчёте цены освобождение равно НДС 0, но хранится отдельно от «0 %».",
+		"In the price an exemption equals 0 VAT, but it is stored separately from «0 %».");
 
 	public string ChooseCompany => T("Выберите компанию", "Choose a company");
 	public string ChooseMaterialType => T("Выберите тип материала", "Choose a material type");

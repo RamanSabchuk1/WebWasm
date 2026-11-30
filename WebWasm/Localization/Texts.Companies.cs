@@ -38,8 +38,13 @@ public sealed class CompaniesTexts(Language language) : TextBase(language)
 	public string CannotChange => T("Нельзя изменить после создания", "Cannot be changed after creation");
 	public string EmailPlaceholder => "company@example.com";
 	public string LegalTypePlaceholder => T("Например, ООО, ОАО, ИП", "For example, LLC, JSC");
-	public string FillRequired => T("Заполните все поля, кроме скидки и фото, и выберите место на карте.",
-		"Fill in all fields except the rebate and the photo, and pick the place on the map.");
+	public string FillRequired => T("Заполните все поля, кроме скидки и фото, укажите НДС от 0 до 100 % или отметьте освобождение и выберите место на карте.",
+		"Fill in all fields except the rebate and the photo, enter VAT from 0 to 100 % or mark the exemption, and pick the place on the map.");
+	public string VatPercent => T("НДС, %", "VAT, %");
+	public string VatExempt => T("Освобождена от НДС законом", "Exempt from VAT by law");
+	public string VatHint => T(
+		"0 — компания платит НДС 0 %. Освобождение считается как 0, но хранится отдельно. НДС действует, когда компания везёт груз или продаёт материал.",
+		"0 means the company pays 0 % VAT. An exemption counts as 0 but is stored separately. VAT applies when the company carries cargo or sells material.");
 
 	public string Activate => T("Активировать", "Activate");
 	public string Deactivate => T("Деактивировать", "Deactivate");

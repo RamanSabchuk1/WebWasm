@@ -50,6 +50,9 @@ public partial class OrderDetails(ApiClient apiClient, CashService cashService, 
 	private CalculationInfo? _pricePreview;
 
 	private bool _showTimeEdit;
+	private bool _showCommentEdit;
+	private string _editComment = string.Empty;
+	private string? _commentEditError;
 	private DateTime _editPreferredDeliveryTime;
 	private string? _timeEditError;
 
@@ -171,6 +174,39 @@ public partial class OrderDetails(ApiClient apiClient, CashService cashService, 
 			{
 				// 409 от backend (нет слота у назначенного водителя) — текст приходит в теле ответа.
 				_timeEditError = T.Orders.TimeSaveFailed(ex.Message);
+			}
+		});
+	}
+
+	private void OpenCommentEdit()
+	{
+		if (_order is null)
+		{
+			return;
+		}
+
+		_editComment = _order.Comment ?? string.Empty;
+		_commentEditError = null;
+		_showCommentEdit = true;
+	}
+
+	private void CloseCommentEdit() => _showCommentEdit = false;
+
+	private async Task SubmitCommentEdit()
+	{
+		await loadingService.ExecuteWithLoading(async () =>
+		{
+			try
+			{
+				await apiClient.Put($"orders/{Id}/comment", new SetOrderCommentRequest(_editComment));
+				toastService.ShowSuccess(T.Orders.CommentUpdated);
+				_showCommentEdit = false;
+				cashService.Invalidate<Order>();
+				await LoadOrder();
+			}
+			catch (Exception ex)
+			{
+				_commentEditError = T.Orders.CommentSaveFailed(ex.Message);
 			}
 		});
 	}

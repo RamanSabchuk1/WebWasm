@@ -14,3 +14,6 @@ public record SetOrderCalculationRequest(decimal? MaterialCost, decimal? Commiss
 
 /// <summary>Тело PUT /admin/orders/{id}/preferred-delivery-time (S5.2/S4.3).</summary>
 public record SetPreferredDeliveryTimeRequest(DateTime PreferredDeliveryTime);
+
+/// <summary>Тело PUT /orders/{id}/comment: комментарий целиком, пустая строка стирает его (до 1000 символов).</summary>
+public record SetOrderCommentRequest(string Comment);

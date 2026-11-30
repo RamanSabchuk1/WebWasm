@@ -47,6 +47,16 @@
 					<input id="company-rebate" type="number" step="0.01" min="-100" max="100" @bind="_rebate" />
 				</div>
 
+				<div class="field">
+					<label for="company-vat">@T.Companies.VatPercent</label>
+					<input id="company-vat" type="number" step="0.01" min="0" max="100" @bind="_vatPercent" disabled="@_vatExempt" />
+					<label class="checkbox">
+						<input type="checkbox" @bind="_vatExempt" />
+						<span>@T.Companies.VatExempt</span>
+					</label>
+					<span class="hint">@T.Companies.VatHint</span>
+				</div>
+
 				<div class="field span-all">
 					<label for="company-photo">@T.Companies.PhotoUrl</label>
 					<input id="company-photo" type="url" @bind="_photo" placeholder="@T.Companies.PhotoUrlPlaceholder" />

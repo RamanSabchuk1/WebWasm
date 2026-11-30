@@ -20,8 +20,9 @@ public partial class PricingSettings
 	private const string ScopeGlobal = "Global";
 	private const string ScopeCompany = "Company";
 	private const string ScopeMaterialType = "MaterialType";
+	private const string ScopeLoadingPlace = "LoadingPlace";
 
-	private static readonly string[] Scopes = [ScopeGlobal, ScopeCompany, ScopeMaterialType];
+	private static readonly string[] Scopes = [ScopeGlobal, ScopeCompany, ScopeMaterialType, ScopeLoadingPlace];
 
 	private enum Tab
 	{
@@ -34,14 +35,18 @@ public partial class PricingSettings
 	private Guid? _scopeId;
 	private Guid? _companyId;
 	private Guid? _materialTypeId;
+	private Guid? _loadingPlaceId;
 
 	private Company[] _companies = [];
 	private MaterialType[] _materialTypes = [];
+	// Точки погрузки с именами поставщиков — из списков калькулятора цен (тот же backend-запрос).
+	private PricingSimulationLoadingPlace[] _places = [];
 	private List<PricingSettingItem> _items = [];
 
 	private bool _showEditDialog;
 	private PricingSettingItem? _editItem;
 	private decimal _editValue;
+	private bool _editExempt;
 	private string? _editError;
 
 	private string? EditTitle => _editItem is { } item ? T.Pricing.EditTitle(item.Key, T.Pricing.ScopeName(_scope)) : null;
@@ -72,11 +77,17 @@ public partial class PricingSettings
 		{
 			_materialTypes = await CashService.GetData<MaterialType>();
 		}
+		else if (scope == ScopeLoadingPlace && _places.Length == 0)
+		{
+			await LoadingService.Run(ToastService, async () =>
+				_places = (await ApiClient.Get<PricingSimulationOptions>("admin/pricing-settings/simulation/options")).LoadingPlaces, T.Pricing.LoadFailed);
+		}
 
 		_scopeId = scope switch
 		{
 			ScopeCompany => _companyId,
 			ScopeMaterialType => _materialTypeId,
+			ScopeLoadingPlace => _loadingPlaceId,
 			_ => null,
 		};
 		await LoadItems();
@@ -93,6 +104,13 @@ public partial class PricingSettings
 	{
 		_materialTypeId = Guid.TryParse(e.Value?.ToString(), out var id) ? id : null;
 		_scopeId = _materialTypeId;
+		await LoadItems();
+	}
+
+	private async Task OnLoadingPlaceChanged(ChangeEventArgs e)
+	{
+		_loadingPlaceId = Guid.TryParse(e.Value?.ToString(), out var id) ? id : null;
+		_scopeId = _loadingPlaceId;
 		await LoadItems();
 	}
 
@@ -118,6 +136,7 @@ public partial class PricingSettings
 	{
 		_editItem = item;
 		_editValue = item.OverrideValue ?? item.EffectiveValue ?? item.Default ?? 0;
+		_editExempt = item.Exempt;
 		_editError = null;
 		_showEditDialog = true;
 	}
@@ -132,7 +151,8 @@ public partial class PricingSettings
 		}
 
 		var key = item.Key;
-		if ((item.Min is { } min && _editValue < min) || (item.Max is { } max && _editValue > max))
+		var exempt = _editExempt && item.CanBeExempt;
+		if (!exempt && ((item.Min is { } min && _editValue < min) || (item.Max is { } max && _editValue > max)))
 		{
 			_editError = T.Pricing.RangeError(T.Pricing.Range(item.Min, item.Max));
 			return;
@@ -142,7 +162,10 @@ public partial class PricingSettings
 		{
 			try
 			{
-				await ApiClient.Put("admin/pricing-settings", new SetPricingSettingRequest(_scope, _scopeId, key, _editValue));
+				// «Освобождена от НДС» — пустое значение с флагом: без флага пустое значение удалило бы настройку.
+				await ApiClient.Put("admin/pricing-settings", exempt
+					? new SetPricingSettingRequest(_scope, _scopeId, key, null, Exempt: true)
+					: new SetPricingSettingRequest(_scope, _scopeId, key, _editValue));
 				ToastService.ShowSuccess(T.Pricing.Updated(key));
 				_showEditDialog = false;
 				await LoadItems();

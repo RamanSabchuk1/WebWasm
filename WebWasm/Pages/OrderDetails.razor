@@ -123,6 +123,25 @@
 	</Footer>
 </ModalShell>
 
+@* Комментарий к заказу: SA правит любой заказ, пустая строка стирает комментарий *@
+<ModalShell IsOpen="@_showCommentEdit" TopLayer="true" Title="@T.Orders.EditComment" OnClose="@CloseCommentEdit" OnSubmit="SubmitCommentEdit">
+	<ChildContent>
+		<div class="field">
+			<label for="order-comment">@T.Orders.Comment</label>
+			<textarea id="order-comment" rows="4" maxlength="1000" @bind="_editComment"></textarea>
+		</div>
+		<p class="hint">@T.Orders.CommentHint</p>
+		@if (!string.IsNullOrEmpty(_commentEditError))
+		{
+			<p class="field-error" role="alert">@_commentEditError</p>
+		}
+	</ChildContent>
+	<Footer>
+		<button type="button" class="btn" @onclick="CloseCommentEdit">@T.Common.Cancel</button>
+		<button type="button" class="btn btn-primary" @onclick="SubmitCommentEdit">@T.Common.Save</button>
+	</Footer>
+</ModalShell>
+
 @if (_order == null)
 {
 	<div class="empty">
@@ -185,6 +204,16 @@ else
 			</div>
 			<dl class="facts">
 				<div><dt>@T.Orders.StateMessage</dt><dd>@OrDash(_order.State)</dd></div>
+				<div>
+					<dt>@T.Orders.Comment</dt>
+					<dd class="cluster">
+						<span class="pre-wrap">@OrDash(_order.Comment)</span>
+						<button type="button" class="btn btn-ghost btn-icon btn-sm no-print" @onclick="OpenCommentEdit"
+								title="@T.Orders.EditComment" aria-label="@T.Orders.EditComment">
+							<Icon Name="IconName.Edit" />
+						</button>
+					</dd>
+				</div>
 				<div><dt>@T.Common.Address</dt><dd>@_order.Address</dd></div>
 				<div><dt>@T.Orders.Cost</dt><dd class="tabular">@T.FormatMoney(_order.Cost)</dd></div>
 				<div><dt>@T.Common.Created</dt><dd class="tabular">@T.FormatDateTime(_order.Created)</dd></div>

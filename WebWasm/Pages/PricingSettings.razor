@@ -59,16 +59,28 @@
 						</select>
 					</div>
 				}
-			</div>
+				else if (_scope == ScopeLoadingPlace)
+				{
+					<div class="scope-picker">
+						<select value="@(_loadingPlaceId?.ToString() ?? "")" @onchange="OnLoadingPlaceChanged" aria-label="@T.Pricing.ScopeName(ScopeLoadingPlace)">
+							<option value="">@T.Pricing.ChoosePlace</option>
+							@foreach (var place in _places)
+							{
+								<option value="@place.Id" @key="place.Id">@($"{place.CompanyName} · {place.Name} ({place.MaterialName ?? Texts.Dash})")</option>
+							}
+						</select>
+					</div>
+				}
+				</div>
 
-			@if (_scope != ScopeGlobal && _scopeId is null)
-			{
+				@if (_scope != ScopeGlobal && _scopeId is null)
+				{
 				<div class="empty">
 					<Icon Name="@(_scope == ScopeCompany ? IconName.Companies : IconName.Materials)" />
-					<p class="empty-title">@(_scope == ScopeCompany ? T.Pricing.ChooseCompany : T.Pricing.ChooseMaterialType)</p>
-					<p class="empty-hint">@(_scope == ScopeCompany ? T.Pricing.ChooseCompanyHint : T.Pricing.ChooseMaterialTypeHint)</p>
+					<p class="empty-title">@(_scope switch { ScopeCompany => T.Pricing.ChooseCompany, ScopeLoadingPlace => T.Pricing.ChoosePlace, _ => T.Pricing.ChooseMaterialType })</p>
+					<p class="empty-hint">@(_scope switch { ScopeCompany => T.Pricing.ChooseCompanyHint, ScopeLoadingPlace => T.Pricing.ChoosePlaceHint, _ => T.Pricing.ChooseMaterialTypeHint })</p>
 				</div>
-			}
+				}
 			else if (_items.Count == 0)
 			{
 				<div class="empty">
@@ -106,7 +118,11 @@
 									<td class="num nowrap">@T.Pricing.Range(item.Min, item.Max)</td>
 									<td class="@(useless ? "warning-text" : null)">@(CompanyEffect(item) ?? Texts.Dash)</td>
 									<td class="num nowrap">
-										@if (item.OverrideValue is { } overrideValue)
+										@if (item.Exempt)
+										{
+											<span class="strong">@T.Pricing.ExemptValue</span>
+										}
+										else if (item.OverrideValue is { } overrideValue)
 										{
 											<span class="strong">@T.Pricing.Number(overrideValue)</span>
 										}
@@ -132,7 +148,7 @@
 												<Icon Name="IconName.Edit" />
 												@T.Pricing.SetValue
 											</button>
-											@if (item.OverrideValue is not null)
+											@if (item.OverrideValue is not null || item.Exempt)
 											{
 												<button type="button" class="menu-item menu-item-danger" @onclick="() => ResetOverride(item)">
 													<Icon Name="IconName.Undo" />
@@ -158,9 +174,17 @@
 		{
 			<div class="field">
 				<label for="pricing-value">@T.Pricing.ValueLabel</label>
-				<input id="pricing-value" type="number" step="0.0001" min="@editItem.Min" max="@editItem.Max" @bind="_editValue" />
+				<input id="pricing-value" type="number" step="0.0001" min="@editItem.Min" max="@editItem.Max" @bind="_editValue" disabled="@(_editExempt && editItem.CanBeExempt)" />
 				<span class="hint">@T.Pricing.ValueHint(editItem.Default is { } editDefault ? T.Pricing.Number(editDefault) : Texts.Dash, T.Pricing.Range(editItem.Min, editItem.Max))</span>
 			</div>
+			@if (editItem.CanBeExempt)
+			{
+				<label class="checkbox">
+					<input type="checkbox" @bind="_editExempt" />
+					<span>@T.Pricing.ExemptLabel</span>
+				</label>
+				<p class="hint">@T.Pricing.ExemptHint</p>
+			}
 			@if (_scope == ScopeCompany && editItem.CompanyRoles is [])
 			{
 				<p class="hint warning-text">

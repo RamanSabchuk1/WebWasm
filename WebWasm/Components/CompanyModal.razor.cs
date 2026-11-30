@@ -21,6 +21,9 @@ public partial class CompanyModal
 	private string _photo = string.Empty;
 	private string _note = string.Empty;
 	private double _rebate;
+	// НДС в процентах для формы; на backend уходит долей. null и не «освобождена» — ещё не выбран.
+	private decimal? _vatPercent;
+	private bool _vatExempt;
 	private Location? _location;
 	private bool _showErrors;
 
@@ -45,6 +48,8 @@ public partial class CompanyModal
 				_photo = info?.Photo ?? string.Empty;
 				_note = info?.Note ?? string.Empty;
 				_rebate = EditingCompany.Rebate;
+				_vatExempt = EditingCompany.Vat is { Rate: null };
+				_vatPercent = EditingCompany.Vat?.Rate * 100m;
 				_location = EditingCompany.Location;
 			}
 		}
@@ -64,6 +69,8 @@ public partial class CompanyModal
 		_photo = string.Empty;
 		_note = string.Empty;
 		_rebate = 0;
+		_vatPercent = null;
+		_vatExempt = false;
 		_location = null;
 		_showErrors = false;
 	}
@@ -82,7 +89,10 @@ public partial class CompanyModal
 		!string.IsNullOrWhiteSpace(_bankNumber) &&
 		!string.IsNullOrWhiteSpace(_bic) &&
 		!string.IsNullOrWhiteSpace(_note) &&
+		(_vatExempt || _vatPercent is >= 0 and <= 100) &&
 		_location is not null;
+
+	private decimal? Vat => _vatExempt ? null : _vatPercent / 100m;
 
 	private async Task HandleSubmit()
 	{
@@ -93,8 +103,8 @@ public partial class CompanyModal
 		}
 
 		CompanySubmit submit = EditingCompany is { } editing
-			? new CompanyUpdate(editing.Id, new UpdateCompany(_location, _photo, _name, _address, _corporateEmail, _rebate, _note))
-			: new CreateCompany(_location, new BankAccount(_bankNumber, _bic), _photo, _name, _address, _corporateEmail, _unp, _legalType, _rebate, _note);
+			? new CompanyUpdate(editing.Id, new UpdateCompany(_location, _photo, _name, _address, _corporateEmail, _rebate, _note, Vat))
+			: new CreateCompany(_location, new BankAccount(_bankNumber, _bic), _photo, _name, _address, _corporateEmail, _unp, _legalType, _rebate, _note, Vat);
 
 		await OnSubmit.InvokeAsync(submit);
 	}

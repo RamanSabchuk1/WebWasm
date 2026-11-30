@@ -128,4 +128,5 @@ public static class SerializationHelper
 [JsonSerializable(typeof(PricingSimulationOptions))]
 [JsonSerializable(typeof(SetOrderCalculationRequest))]
 [JsonSerializable(typeof(SetPreferredDeliveryTimeRequest))]
+[JsonSerializable(typeof(SetOrderCommentRequest))]
 internal partial class AppJsonSerializerContext : JsonSerializerContext;
