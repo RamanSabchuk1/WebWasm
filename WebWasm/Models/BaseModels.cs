@@ -60,7 +60,17 @@ public record Vehicle(Guid Id, Guid DriverId, Guid CompanyId, string Model, stri
 public record ActivityRecord(string Description, DateTime Date);
 // GET /counts/turnover?from&to — оборот (Σ TotalCost) и прибыль до налогов (Σ Commission) за период.
 public record TurnoverInfo(decimal Turnover, decimal Profit);
-public record Log(string Level, string Message, string MessageTemplate, DateTime TimeStamp, string? Exception);
+/// <summary>Свойство события журнала сервера (StatusCode, RequestPath, SourceContext…). У составного значения — XML Serilog.</summary>
+public record LogProperty(string Key, string Value);
+
+/// <summary>Запись журнала сервера. TimeStamp — UTC без пометки зоны.</summary>
+public record LogEntry(long Id, string Level, string Message, string MessageTemplate, DateTime TimeStamp, string? Exception, LogProperty[] Properties);
+
+/// <summary>
+/// Страница журнала, новые первыми. NextBefore — граница для более старых записей (null — старее нет). С фильтрами
+/// сервер проверяет не больше ScanWindow записей за запрос: ScannedFrom…ScannedTo — какие Id проверены.
+/// </summary>
+public record LogPage(LogEntry[] Items, long? NextBefore, long ScannedFrom, long ScannedTo, int ScanWindow);
 public record struct ProducerWorkingTime(TimeOnly StartLoadingHours, TimeOnly EndLoadingHours, TimeOnly StartWorkingHours, TimeOnly EndWorkingHours, DayOfWeek DayOfWeek);
 public record struct PriceInfo(decimal MinPrice, decimal MaxPrice);
 

@@ -28,6 +28,7 @@
 		<Compile Include="..\WebWasm\Models\PricingSettingModels.cs" Link="Linked\PricingSettingModels.cs" />
 		<Compile Include="..\WebWasm\Models\SecurityModels.cs" Link="Linked\SecurityModels.cs" />
 		<Compile Include="..\WebWasm\Helpers\PriceChartMath.cs" Link="Linked\PriceChartMath.cs" />
+		<Compile Include="..\WebWasm\Helpers\LogFilter.cs" Link="Linked\LogFilter.cs" />
 		<Compile Include="..\WebWasm\Localization\Texts.cs" Link="Linked\Texts.cs" />
 		<Compile Include="..\WebWasm\Localization\Texts.Pricing.cs" Link="Linked\Texts.Pricing.cs" />
 	</ItemGroup>

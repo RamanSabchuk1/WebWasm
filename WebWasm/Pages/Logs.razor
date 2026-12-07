@@ -8,10 +8,93 @@
 			<h1>@T.Shell.Logs</h1>
 			<p class="page-subtitle">@T.Logs.Subtitle</p>
 		</div>
+		<button type="button" class="btn" @onclick="Newest">
+			<Icon Name="IconName.Refresh" />
+			@T.Common.Refresh
+		</button>
 	</div>
 
 	<div class="card">
-		@if (_logItems.Count > 0)
+		<form class="stack log-filters" @onsubmit="Apply">
+			<div class="cluster @(_levels.Count > 0 ? "has-selection" : null)" role="group" aria-label="@T.Logs.Level">
+				@foreach (var level in LogFilter.LevelOptions)
+				{
+					<button type="button" @key="level" class="btn btn-sm level-chip" aria-pressed="@Aria.State(_levels.Contains(level))" @onclick="() => ToggleLevel(level)">
+						<span class="@StatusTone.OfLogLevel(level).Badge()">@level</span>
+					</button>
+				}
+			</div>
+			<div class="toolbar">
+				<label class="search">
+					<Icon Name="IconName.Search" />
+					<input type="search" placeholder="@T.Logs.TextSearch" aria-label="@T.Logs.TextSearch" maxlength="200" @bind="_text" />
+				</label>
+				<div class="field short">
+					<label for="log-status">@T.Logs.Status</label>
+					<input id="log-status" placeholder="@T.Logs.StatusPlaceholder" maxlength="3" @bind="_status" />
+				</div>
+				<div class="field short">
+					<label for="log-method">@T.Logs.Method</label>
+					<select id="log-method" @bind="_method">
+						<option value="">@T.Common.Any</option>
+						@foreach (var method in LogFilter.MethodOptions)
+						{
+							<option value="@method">@method</option>
+						}
+					</select>
+				</div>
+				<div class="field">
+					<label for="log-key">@T.Logs.PropertyKey</label>
+					<input id="log-key" placeholder="@T.Logs.PropertyKeyPlaceholder" maxlength="64" @bind="_propertyKey" />
+				</div>
+				<div class="field">
+					<label for="log-value">@T.Logs.PropertyValue</label>
+					<input id="log-value" maxlength="200" @bind="_propertyValue" />
+				</div>
+				<div class="field">
+					<label for="log-until">@T.Logs.Until</label>
+					<input id="log-until" type="datetime-local" @bind="_until" />
+				</div>
+				<div class="field short">
+					<label for="log-take">@T.Logs.PageSize</label>
+					<select id="log-take" @bind="_take" @bind:after="Apply">
+						@foreach (var take in LogFilter.TakeOptions)
+						{
+							<option value="@take">@take</option>
+						}
+					</select>
+				</div>
+				<label class="checkbox">
+					<input type="checkbox" @bind="_onlyExceptions" />
+					@T.Logs.OnlyExceptions
+				</label>
+				<div class="cluster">
+					<button type="submit" class="btn btn-primary btn-sm">
+						<Icon Name="IconName.Filter" />
+						@T.Common.Apply
+					</button>
+					<button type="button" class="btn btn-ghost btn-sm" @onclick="Reset">@T.Common.Reset</button>
+				</div>
+			</div>
+		</form>
+
+		<p class="hint log-status" role="status">
+			@if (_filter.IsFiltered)
+			{
+				@ScannedText
+				@(" " + T.Logs.FilterHint(Number(_page?.ScanWindow ?? 0)))
+			}
+			else
+			{
+				@RangeText
+			}
+			@if (_page is { NextBefore: null, Items.Length: > 0 })
+			{
+				@(" " + T.Logs.NoOlder)
+			}
+		</p>
+
+		@if (Items.Length > 0)
 		{
 			<div class="table-wrap">
 				<table>
@@ -19,40 +102,81 @@
 						<tr>
 							<th>@T.Logs.Time</th>
 							<th>@T.Logs.Level</th>
+							<th>@T.Logs.Response</th>
 							<th>@T.Logs.Message</th>
 							<th><span class="visually-hidden">@T.Common.Actions</span></th>
 						</tr>
 					</thead>
 					<tbody>
-						@foreach (var item in _logItems)
+						@foreach (var item in Items)
 						{
-							var hasException = HasException(item.Log);
-							<tr class="@(hasException ? "expandable" : null)" @onclick="() => ToggleExpand(item)" @key="item">
-								<td class="tabular nowrap">@T.FormatDateTime(item.Log.TimeStamp.ToLocalTime())</td>
-								<td><span class="@StatusTone.OfLogLevel(item.Log.Level).Badge()">@item.Log.Level</span></td>
-								<td class="message">@item.Log.Message</td>
-								<td class="row-actions" title="@item.Log.MessageTemplate" @onclick:stopPropagation>
+							var expanded = _expanded.Contains(item.Id);
+							var response = ResponseOf(item);
+							var label = expanded ? T.Logs.HideDetails : T.Logs.ShowDetails;
+							<tr class="expandable" @onclick="() => ToggleExpand(item)" @key="item.Id">
+								<td class="tabular nowrap" title="№@item.Id">@T.FormatDateTime(item.TimeStamp.ToLocalTime())</td>
+								<td><span class="@StatusTone.OfLogLevel(item.Level).Badge()">@item.Level</span></td>
+								<td class="nowrap">
+									@if (response is { } r)
+									{
+										<span class="@r.Tone.Badge()">@r.Text</span>
+									}
+								</td>
+								<td class="message">@item.Message</td>
+								<td class="row-actions" @onclick:stopPropagation>
 									<div class="cluster">
-										@if (hasException)
-										{
-											var label = item.IsExpanded ? T.Logs.HideException : T.Logs.ShowException;
-											<button type="button" class="btn btn-ghost btn-icon btn-sm" @onclick="() => ToggleExpand(item)"
-													title="@label" aria-label="@label" aria-expanded="@Aria.State(item.IsExpanded)">
-												<Icon Name="@(item.IsExpanded ? IconName.ChevronUp : IconName.ChevronDown)" />
-											</button>
-										}
-										<button type="button" class="btn btn-ghost btn-icon btn-sm" @onclick="() => CopyToClipboard(item.Log.MessageTemplate)"
+										<button type="button" class="btn btn-ghost btn-icon btn-sm" @onclick="() => ToggleExpand(item)"
+												title="@label" aria-label="@label" aria-expanded="@Aria.State(expanded)">
+											<Icon Name="@(expanded ? IconName.ChevronUp : IconName.ChevronDown)" />
+										</button>
+										<button type="button" class="btn btn-ghost btn-icon btn-sm" @onclick="() => CopyToClipboard(item.MessageTemplate)"
 												title="@T.Logs.CopyTemplate" aria-label="@T.Logs.CopyTemplate">
 											<Icon Name="IconName.Copy" />
 										</button>
 									</div>
 								</td>
 							</tr>
-							@if (item.IsExpanded && hasException)
+							@if (expanded)
 							{
-								<tr class="exception-row" @key="(item, true)">
-									<td colspan="4">
-										<pre class="exception">@item.Log.Exception</pre>
+								<tr class="details-row" @key="(item.Id, true)">
+									<td colspan="5">
+										<div class="details">
+											<div>
+												<p class="field-label">@T.Logs.Properties</p>
+												@if (item.Properties.Length == 0)
+												{
+													<p class="hint">@T.Logs.NoProperties</p>
+												}
+												else
+												{
+													<dl class="props">
+														@foreach (var property in item.Properties)
+														{
+															<dt @key="property.Key">@property.Key</dt>
+															<dd>
+																<span class="prop-value">@property.Value</span>
+																@* Составное значение (XML) и длинное значение фильтр сервера не примет точно. *@
+																@if (property.Value.Length <= 200 && !property.Value.StartsWith('<'))
+																{
+																	var filterLabel = T.Logs.FilterByProperty(property.Key);
+																	<button type="button" class="btn btn-ghost btn-icon btn-sm" title="@filterLabel" aria-label="@filterLabel"
+																			@onclick="() => FilterByProperty(property)">
+																		<Icon Name="IconName.Filter" />
+																	</button>
+																}
+															</dd>
+														}
+													</dl>
+												}
+											</div>
+											@if (!string.IsNullOrEmpty(item.Exception))
+											{
+												<div>
+													<p class="field-label">@T.Logs.Exception</p>
+													<pre class="exception">@item.Exception</pre>
+												</div>
+											}
+										</div>
 									</td>
 								</tr>
 							}
@@ -61,12 +185,27 @@
 				</table>
 			</div>
 		}
-		else
+		else if (_page is not null)
 		{
 			<div class="empty">
 				<Icon Name="IconName.Logs" />
-				<p class="empty-title">@T.Logs.Empty</p>
+				<p class="empty-title">@(_filter.IsFiltered ? T.Logs.EmptyFiltered : T.Logs.Empty)</p>
 			</div>
 		}
+
+		<div class="cluster pager">
+			<button type="button" class="btn btn-sm" @onclick="Newest" disabled="@(_newer.Count == 0)">
+				<Icon Name="IconName.First" />
+				@T.Logs.Newest
+			</button>
+			<button type="button" class="btn btn-sm" @onclick="Newer" disabled="@(_newer.Count == 0)">
+				<Icon Name="IconName.ChevronLeft" />
+				@T.Logs.Newer
+			</button>
+			<button type="button" class="btn btn-sm @(Partial ? "btn-primary" : null)" @onclick="Older" disabled="@(_page?.NextBefore is null)">
+				@(Partial ? T.Logs.SearchFurther : T.Logs.Older)
+				<Icon Name="IconName.ChevronRight" />
+			</button>
+		</div>
 	</div>
 </div>

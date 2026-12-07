@@ -68,6 +68,18 @@
 		}
 		<text class="axis-title" x="@Svg(Ml)" y="@Svg(Mt - 4)" text-anchor="start">@(_perTon ? T.PriceChart.YAxisPerTon : T.PriceChart.YAxisOrder)</text>
 
+		@if (Result.Ranges.MaxCityShare < 1)
+		{
+			var from = X(Result.Ranges.MaxCityShare);
+			<defs>
+				<pattern id="pc-impossible" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+					<line class="impossible-hatch" x1="0" y1="0" x2="0" y2="8" />
+				</pattern>
+			</defs>
+			<rect class="impossible" x="@Svg(from)" y="@Svg(Mt)" width="@Svg(X(1) - from)" height="@Svg(PlotHeight)" />
+			<g><text class="impossible-label" x="@Svg(X(1) - 4)" y="@Svg(Mt + 14)" text-anchor="end">@T.PriceChart.ImpossibleLabel</text></g>
+		}
+
 		@for (var i = 0; i < _bandPolygons.Count; i++)
 		{
 			<polygon @key="BandKey(i)" class="band @_bandColors[i]" points="@_bandPolygons[i]" />

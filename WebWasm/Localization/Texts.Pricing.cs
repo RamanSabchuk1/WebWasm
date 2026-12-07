@@ -250,7 +250,9 @@ public sealed class SimulatorTexts(Language language) : TextBase(language)
 	public string StageOnCreate => T("при создании заказа", "on order creation");
 	public string StageForCarrier => T("у перевозчика", "for the carrier");
 	public string GroupCommission => T("Комиссия платформы", "Platform commission");
-	public string GroupCommissionHint => T("Процент зависит от того, есть ли у покупателя компания.", "The percentage depends on whether the buyer has a company.");
+	public string GroupCommissionHint => T(
+		"Процент зависит от того, есть ли у покупателя компания, и берётся от цены доставок, материал в него не входит. В заказе из двух и более доставок каждая доставка даёт не меньше MinCommissionPerDelivery: если процент с компанией и без неё оба ниже этого минимума, комиссия у обоих покупателей одинаковая (например, доставка 190 при минимуме 45: 15 % = 28,5 и 20 % = 38, оба поднимаются до 45). Заказ из одной доставки берёт MinCommission и MaxCommission.",
+		"The percentage depends on whether the buyer has a company and is taken from the delivery price; the material is not included. In an order of two or more deliveries each delivery gives at least MinCommissionPerDelivery: if both the company and the no-company percentage are below this minimum, both buyers pay the same commission (for example, delivery 190 with minimum 45: 15 % = 28.5 and 20 % = 38, both rise to 45). An order of one delivery uses MinCommission and MaxCommission.");
 	public string StageNoCompany => T("покупатель без компании", "buyer without company");
 	public string StageCompany => T("покупатель-компания", "company buyer");
 	public string GroupSlots => T("Слоты водителя", "Driver slots");
@@ -294,8 +296,8 @@ public sealed class SimulatorTexts(Language language) : TextBase(language)
 
 	public string OrderWeight => T("Вес заказа", "Order weight");
 	public string WeightHint(string progression) => T(
-		$"Вес задаёт только число доставок: каждая линия везёт его целыми машинами своего тоннажа с округлением вверх (17 т на машинах по 10 т — 2 доставки по 10 т). Для каждой линии ниже: y — коэффициент применения VolumePriceProgression к этому заказу, на сколько процентов действует значение и на сколько текущее значение ({progression}) меняет доставку и комиссию покупателя-компании.",
-		$"The weight only sets the number of deliveries: each line carries it in whole vehicles of its capacity, rounded up (17 t on 10 t vehicles — 2 deliveries of 10 t). For each line below: y, the VolumePriceProgression application factor for this order, how many percent of the value apply, and how much the current value ({progression}) changes delivery and commission of a company buyer.");
+		$"Вес задаёт только число доставок: каждая линия везёт его целыми машинами своего тоннажа с округлением вверх, и материал считается за полные машины, как в настоящем заказе (17 т на машинах по 10 т — 2 доставки и 20 т материала; 5 т на машине 30 т — 30 т). Для каждой линии ниже: y — коэффициент применения VolumePriceProgression к этому заказу, на сколько процентов действует значение и на сколько текущее значение ({progression}) меняет доставку и комиссию покупателя-компании.",
+		$"The weight only sets the number of deliveries: each line carries it in whole vehicles of its capacity, rounded up, and the material is counted for full vehicles, as in a real order (17 t on 10 t vehicles — 2 deliveries and 20 t of material; 5 t on a 30 t vehicle — 30 t). For each line below: y, the VolumePriceProgression application factor for this order, how many percent of the value apply, and how much the current value ({progression}) changes delivery and commission of a company buyer.");
 
 	/// <summary>What VolumePriceProgression does to one line: y, the applied share and the price change (already formatted).</summary>
 	public string VolumeEffect(int deliveries, string y, string applied, string? change) => deliveries <= 1
@@ -313,9 +315,12 @@ public sealed class SimulatorTexts(Language language) : TextBase(language)
 	public string SuburbMaxMark => T("от этой отметки — максимальная цена пригорода", "from this mark — the suburb max price");
 	public string CityMarks(string from, string to) => T($"Отметки: {from} и {to} — пороги цены города.", $"Marks: {from} and {to} — the city price thresholds.");
 	public string SuburbMarks(string from, string to) => T($"Отметки: {from} и {to} — пороги цены пригорода.", $"Marks: {from} and {to} — the suburb price thresholds.");
-	public string SecondValueHint(string circuity, string speed) => T(
-		$"Вторая величина одна на весь график: время = км / ({circuity} × {speed}). {circuity} — во сколько раз путь по дорогам в среднем длиннее прямой (по исследованиям дорожных сетей), скорость — AvgTruckSpeedKmh. В настоящем заказе оба числа даёт навигатор.",
-		$"The other value is one for the whole chart: time = km / ({circuity} × {speed}). {circuity} is how many times a road route is longer than a straight line on average (road network studies), the speed is AvgTruckSpeedKmh. In a real order the navigator gives both numbers.");
+	public string SecondValueHint(string citySpeed, string speed, string hourOutside, string hourCity, string hourHalf) => T(
+		$"Вторая величина своя в каждой точке графика: часть пути по городу едет со скоростью AvgTruckSpeedCityKmh ({citySpeed}), остальная — AvgTruckSpeedKmh ({speed}). За час это {hourOutside} за городом, {hourCity} по городу и {hourHalf}, если путь пополам. Км и минуты точки видны в подсказке графика. В настоящем заказе оба числа даёт навигатор.",
+		$"The other value differs at each chart point: the city part of the route goes at AvgTruckSpeedCityKmh ({citySpeed}), the rest at AvgTruckSpeedKmh ({speed}). In an hour that is {hourOutside} outside the city, {hourCity} in the city and {hourHalf} for a half-and-half route. The chart tooltip shows the km and minutes of each point. In a real order the navigator gives both numbers.");
+	public string ImpossibleShareHint(string maxShare, string diagonal, string roadDiagonal, string detour) => T(
+		$"Заштрихованная зона графика правее {maxShare}: такой доли города при этом пути не бывает. Город в регионе {diagonal} по прямой, по дорогам через него не больше {roadDiagonal} (RoadDetourPercent: дороги длиннее прямой на {detour}).",
+		$"The hatched chart zone to the right of {maxShare}: such a city share does not happen on this route. The region's city is {diagonal} straight across, at most {roadDiagonal} by road through it (RoadDetourPercent: roads are {detour} longer than a straight line).");
 	public string SlotTitle => T("Как SlotHelper вырежет окно из слота водителя. На цену не влияет.", "How SlotHelper cuts the window from the driver's slot. Does not affect the price.");
 	public string SlotFormula(string travel, string minutes, string preparation, string roundTrip, string buffer, string trip, string loading) => T(
 		$"Окно в слоте водителя при {travel} в пути: подготовка {preparation} + рейс {minutes} × {roundTrip} × (1 + {buffer}) = {trip} + загрузка {loading} →",
@@ -415,6 +420,7 @@ public sealed class PriceChartTexts(Language language) : TextBase(language)
 	public string XAxisLeft => T("← весь путь за городом (цена по км)", "← whole route outside the city (priced by km)");
 	public string YAxisOrder => T("цена заказа, BYN", "order price, BYN");
 	public string YAxisPerTon => T("цена за тонну, BYN", "price per ton, BYN");
+	public string ImpossibleLabel => T("при этом пути не бывает", "not possible on this route");
 
 	public string TipTitle(string share) => T($"{share} пути по городу", $"{share} of the route in the city");
 	public string PerTonSuffix => T(" за т", " per t");

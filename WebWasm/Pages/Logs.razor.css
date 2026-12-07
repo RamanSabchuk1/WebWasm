@@ -1,3 +1,20 @@
+.log-filters .toolbar {
+	margin-bottom: 0;
+}
+
+.field.short {
+	width: 120px;
+}
+
+/* ничего не выбрано — все уровни; бледнеют только невыбранные рядом с выбранными */
+.has-selection .level-chip[aria-pressed="false"] {
+	opacity: 0.45;
+}
+
+.log-status {
+	margin: var(--space-3) 0;
+}
+
 .expandable {
 	cursor: pointer;
 }
@@ -12,12 +29,43 @@
 	justify-content: flex-end;
 }
 
-.exception-row:hover {
+.details-row:hover {
 	background: none;
 }
 
+.details {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+	gap: var(--space-4);
+}
+
+.props {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: var(--space-1) var(--space-3);
+	margin: var(--space-2) 0 0;
+	font-size: var(--font-xs);
+}
+
+	.props dt {
+		font-weight: 600;
+		color: var(--text-muted);
+	}
+
+	.props dd {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--space-1);
+		margin: 0;
+	}
+
+.prop-value {
+	overflow-wrap: anywhere;
+	font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+
 .exception {
-	margin: 0;
+	margin: var(--space-2) 0 0;
 	padding: var(--space-3);
 	max-height: 360px;
 	overflow: auto;
@@ -29,4 +77,9 @@
 	line-height: 16px;
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
+}
+
+.pager {
+	justify-content: flex-end;
+	margin-top: var(--space-4);
 }

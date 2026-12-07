@@ -48,6 +48,11 @@ public record PricingSimulationCell(
 
 public record PricingSimulationSetting(string Key, string Description, decimal? Min, decimal? Max, PricingSimulationCell[] Cells);
 
+/// <summary>
+/// Границы ползунков и пороги формулы. Км и минуты точки графика связаны скоростями города и пригорода по доле города.
+/// RoadDetour — насколько путь по дорогам длиннее прямой (0.3 = 30 %). MaxCityShare — доля города, больше которой при текущем
+/// ползунке не бывает (по городу не проехать больше CityDiagonalKm × (1 + RoadDetour)).
+/// </summary>
 public record PricingSimulationRanges(
 	double MinKm,
 	double MaxKm,
@@ -59,7 +64,9 @@ public record PricingSimulationRanges(
 	double MaxTons,
 	double SpeedCityKmh,
 	double SpeedKmh,
-	double Circuity,
+	double RoadDetour,
+	double CityDiagonalKm,
+	double MaxCityShare,
 	int VolumeMaxDeliveries);
 
 public record PricingSimulationSlot(double RoundTripFactor, double TrafficBuffer, double LoadingMinutes, double PreparationMinutes, int MinSlotMinutes);

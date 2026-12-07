@@ -314,7 +314,13 @@
 							@(IsDuration
 								? T.Simulator.CityMarks(T.Pricing.Minutes(ranges.MinMinutes), T.Pricing.Minutes(ranges.MaxMinutes))
 								: T.Simulator.SuburbMarks(T.Pricing.Km(ranges.MinKm), T.Pricing.Km(ranges.MaxKm)))
-							@T.Simulator.SecondValueHint(T.Pricing.Number(ranges.Circuity, 2), T.Pricing.Speed(ranges.SpeedKmh))
+							@T.Simulator.SecondValueHint(T.Pricing.Speed(ranges.SpeedCityKmh), T.Pricing.Speed(ranges.SpeedKmh),
+								T.Pricing.Km(ranges.SpeedKmh), T.Pricing.Km(ranges.SpeedCityKmh), T.Pricing.Km(2 / ((1 / ranges.SpeedCityKmh) + (1 / ranges.SpeedKmh))))
+							@if (ranges.MaxCityShare < 1)
+							{
+								@(" " + T.Simulator.ImpossibleShareHint(T.Pricing.Share(ranges.MaxCityShare), T.Pricing.Km(ranges.CityDiagonalKm),
+									T.Pricing.Km(ranges.CityDiagonalKm * (1 + ranges.RoadDetour)), T.Pricing.Share(ranges.RoadDetour)))
+							}
 						</div>
 						@if (slot is { } win)
 						{

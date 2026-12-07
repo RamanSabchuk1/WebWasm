@@ -66,6 +66,23 @@
 	stroke: none;
 }
 
+/* доля города, которой при этом пути не бывает */
+.impossible {
+	fill: url(#pc-impossible);
+	stroke: none;
+}
+
+.impossible-hatch {
+	stroke: var(--text-muted);
+	stroke-opacity: 0.22;
+	stroke-width: 3;
+}
+
+.impossible-label {
+	font-size: var(--font-xs);
+	fill: var(--text-muted);
+}
+
 .series-label {
 	font-size: var(--font-xs);
 	font-weight: 700;

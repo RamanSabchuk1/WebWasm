@@ -6,6 +6,10 @@ using WebWasm.Services;
 
 namespace WebWasm.Pages;
 
+/// <summary>
+/// Журнал сервера: страницы по границе Id (before) без номеров страниц, фильтры по уровню, коду ответа, методу, тексту,
+/// свойству и времени. «Новее» возвращает к уже открытой странице по стеку границ.
+/// </summary>
 public partial class Logs
 {
 	[Inject] private ApiClient ApiClient { get; set; } = default!;
@@ -13,33 +17,124 @@ public partial class Logs
 	[Inject] private ToastService ToastService { get; set; } = default!;
 	[Inject] private IJSRuntime JSRuntime { get; set; } = default!;
 
-	private List<LogItem> _logItems = [];
+	private LogPage? _page;
+	private LogFilter _filter = LogFilter.Empty;
+	private long? _before;
+	private readonly Stack<long?> _newer = new();
+	private readonly HashSet<long> _expanded = [];
 
-	private sealed class LogItem
+	// Поля формы фильтра: применяются кнопкой «Применить» или Enter, уровни — сразу.
+	private readonly HashSet<string> _levels = [];
+	private string? _status;
+	private string? _method;
+	private string? _text;
+	private string? _propertyKey;
+	private string? _propertyValue;
+	private bool _onlyExceptions;
+	private DateTime? _until;
+	private int _take = LogFilter.Empty.Take;
+
+	private LogEntry[] Items => _page?.Items ?? [];
+
+	protected override Task OnInitializedAsync() => Load(null);
+
+	private async Task Load(long? before)
 	{
-		public Log Log { get; set; } = default!;
-		public bool IsExpanded { get; set; }
+		await LoadingService.Run(ToastService, async () =>
+		{
+			_page = await ApiClient.Get<LogPage>(_filter.Url(before));
+			_before = before;
+			_expanded.Clear();
+		}, T.Logs.LoadFailed);
 	}
 
-	private static bool HasException(Log log) => !string.IsNullOrEmpty(log.Exception);
-
-	private static void ToggleExpand(LogItem item)
+	private async Task Apply()
 	{
-		if (HasException(item.Log))
+		var propertyKey = LogFilter.Clean(_propertyKey);
+		_filter = new LogFilter(
+			[.. LogFilter.LevelOptions.Where(_levels.Contains)],
+			LogFilter.Clean(_status),
+			LogFilter.Clean(_method),
+			LogFilter.Clean(_text),
+			propertyKey,
+			propertyKey is null ? null : _propertyValue ?? string.Empty,
+			_onlyExceptions,
+			_until,
+			_take);
+		_newer.Clear();
+		await Load(null);
+	}
+
+	private async Task Reset()
+	{
+		_levels.Clear();
+		_status = _method = _text = _propertyKey = _propertyValue = null;
+		_onlyExceptions = false;
+		_until = null;
+		await Apply();
+	}
+
+	private async Task ToggleLevel(string level)
+	{
+		_levels.Toggle(level);
+		await Apply();
+	}
+
+	private async Task FilterByProperty(LogProperty property)
+	{
+		_propertyKey = property.Key;
+		_propertyValue = property.Value;
+		await Apply();
+	}
+
+	private async Task Older()
+	{
+		if (_page?.NextBefore is not { } next)
 		{
-			item.IsExpanded = !item.IsExpanded;
+			return;
+		}
+
+		_newer.Push(_before);
+		await Load(next);
+	}
+
+	private async Task Newer()
+	{
+		if (_newer.Count > 0)
+		{
+			await Load(_newer.Pop());
+		}
+	}
+
+	private async Task Newest()
+	{
+		_newer.Clear();
+		await Load(null);
+	}
+
+	private void ToggleExpand(LogEntry item)
+	{
+		if (!_expanded.Remove(item.Id))
+		{
+			_expanded.Add(item.Id);
 		}
 	}
 
 	private Task CopyToClipboard(string text) => JSRuntime.CopyToClipboard(ToastService, text, T.Common.Copied, T.Common.CopyFailed);
 
-	protected override async Task OnInitializedAsync()
-	{
-		await LoadingService.Run(ToastService, async () =>
-		{
-			var logs = await ApiClient.Get<Log[]>("Counts/logs");
-			_logItems = [.. logs.Select(l => new LogItem { Log = l })];
-			ToastService.ShowSuccess(T.Logs.Loaded);
-		}, T.Logs.LoadFailed);
-	}
+	private static string? PropertyOf(LogEntry item, string key) => item.Properties.FirstOrDefault(p => p.Key == key)?.Value;
+
+	/// <summary>Код ответа API у записи запроса и цвет его класса: 5xx — ошибка, 4xx — предупреждение.</summary>
+	private static (string Text, Tone Tone)? ResponseOf(LogEntry item) => PropertyOf(item, "StatusCode") is { } code
+		? ($"{code} {PropertyOf(item, "RequestMethod")}".Trim(), code.StartsWith('5') ? Tone.Danger : code.StartsWith('4') ? Tone.Warning : Tone.Neutral)
+		: null;
+
+	private string Number(long value) => T.FormatNumber((decimal)value, 0);
+
+	private string RangeText => _page is { Items.Length: > 0 } page ? T.Logs.Range(Number(page.Items[^1].Id), Number(page.Items[0].Id)) : string.Empty;
+
+	private string ScannedText => _page is { } page ? T.Logs.Scanned(Number(page.ScannedFrom), Number(page.ScannedTo), page.Items.Length) : string.Empty;
+
+	/// <summary>С фильтром страница неполная, а старее ещё есть записи: сервер дошёл до края окна проверки.</summary>
+	private bool Partial => _filter.IsFiltered && _page is { NextBefore: not null } page && page.Items.Length < _filter.Take;
 }
