@@ -296,36 +296,28 @@
 							</div>
 							<strong class="tabular">@(IsDuration ? T.Pricing.Minutes(_minutes) : T.Pricing.Km(_km))</strong>
 						</div>
-						<div class="range-wrap">
-							@if (IsDuration)
-							{
-								<input type="range" aria-label="@T.Simulator.PathDuration" min="0" max="@Inv(ranges.MinutesLimit)" step="1" value="@Inv(_minutes)" @oninput="OnPathInput" />
-								<span class="mark" style="--at: @MarkLeft(ranges.MinMinutes, 0, ranges.MinutesLimit)" title="@T.Simulator.CityMinMark"></span>
-								<span class="mark" style="--at: @MarkLeft(ranges.MaxMinutes, 0, ranges.MinutesLimit)" title="@T.Simulator.CityMaxMark"></span>
-							}
-							else
-							{
-								<input type="range" aria-label="@T.Simulator.PathDistance" min="0" max="@Inv(ranges.KmLimit)" step="1" value="@Inv(_km)" @oninput="OnPathInput" />
-								<span class="mark" style="--at: @MarkLeft(ranges.MinKm, 0, ranges.KmLimit)" title="@T.Simulator.SuburbMinMark"></span>
-								<span class="mark" style="--at: @MarkLeft(ranges.MaxKm, 0, ranges.KmLimit)" title="@T.Simulator.SuburbMaxMark"></span>
-							}
-						</div>
+						@if (IsDuration)
+						{
+							<input type="range" aria-label="@T.Simulator.PathDuration" min="@Inv(ranges.MinMinutes)" max="@Inv(ranges.MinutesLimit)" step="1" value="@Inv(_minutes)" @oninput="OnPathInput" />
+						}
+						else
+						{
+							<input type="range" aria-label="@T.Simulator.PathDistance" min="@Inv(ranges.MinKm)" max="@Inv(ranges.KmLimit)" step="1" value="@Inv(_km)" @oninput="OnPathInput" />
+						}
 						<div class="hint">
-							@(IsDuration
-								? T.Simulator.CityMarks(T.Pricing.Minutes(ranges.MinMinutes), T.Pricing.Minutes(ranges.MaxMinutes))
-								: T.Simulator.SuburbMarks(T.Pricing.Km(ranges.MinKm), T.Pricing.Km(ranges.MaxKm)))
-							@T.Simulator.SecondValueHint(T.Pricing.Speed(ranges.SpeedCityKmh), T.Pricing.Speed(ranges.SpeedKmh),
-								T.Pricing.Km(ranges.SpeedKmh), T.Pricing.Km(ranges.SpeedCityKmh), T.Pricing.Km(2 / ((1 / ranges.SpeedCityKmh) + (1 / ranges.SpeedKmh))))
-							@if (ranges.MaxCityShare < 1)
-							{
-								@(" " + T.Simulator.ImpossibleShareHint(T.Pricing.Share(ranges.MaxCityShare), T.Pricing.Km(ranges.CityDiagonalKm),
-									T.Pricing.Km(ranges.CityDiagonalKm * (1 + ranges.RoadDetour)), T.Pricing.Share(ranges.RoadDetour)))
+							@{
+								var other = PointAtSelected();
 							}
+							@(IsDuration
+								? T.Simulator.DurationHint(T.Pricing.Minutes(ranges.MinMinutes), T.Pricing.Minutes(ranges.MaxMinutes), T.Pricing.Speed(ranges.SpeedKmh),
+									T.Pricing.Km(other?.Km ?? ranges.MinKm), T.Pricing.Km(ranges.MinKm), T.Pricing.Km(ranges.MaxKm))
+								: T.Simulator.DistanceHint(T.Pricing.Km(ranges.MinKm), T.Pricing.Km(ranges.MaxKm), T.Pricing.Speed(ranges.SpeedKmh),
+									T.Pricing.Minutes(other?.Minutes ?? ranges.MinMinutes), T.Pricing.Minutes(ranges.MinMinutes), T.Pricing.Minutes(ranges.MaxMinutes)))
 						</div>
 						@if (slot is { } win)
 						{
 							<div class="slot-line" title="@T.Simulator.SlotTitle">
-								@T.Simulator.SlotFormula(T.Pricing.Minutes(win.Minutes), T.Pricing.Number(win.Minutes, 1), T.Pricing.Number(r.Slot.PreparationMinutes, 1),
+								@T.Simulator.SlotFormula(IsDuration ? T.Simulator.InPath(T.Pricing.Minutes(win.Minutes)) : T.Simulator.TravelByKm(T.Pricing.Minutes(win.Minutes), T.Pricing.Km(win.Km), T.Pricing.Speed(ranges.SpeedKmh)), T.Pricing.Number(win.Minutes, 1), T.Pricing.Number(r.Slot.PreparationMinutes, 1),
 									T.Pricing.Number(r.Slot.RoundTripFactor, 2), T.Pricing.Number(r.Slot.TrafficBuffer, 2), T.Pricing.Number(win.Trip, 1),
 									T.Pricing.Number(r.Slot.LoadingMinutes, 1))
 								<strong>@T.Pricing.Minutes(win.Window)</strong>
@@ -357,7 +349,7 @@
 					</div>
 				</div>
 
-				<PriceChart Result="r" HasCarrier="_carrierId is not null" @bind-CarrierView="_carrierView" PointSelected="OnPointSelected" />
+				<PriceChart Result="r" HasCarrier="_carrierId is not null" @bind-CarrierView="_carrierView" SelectedIndex="SelectedPoint" PointSelected="OnPointSelected" />
 
 				<section class="stack custom-order">
 					<h3 class="res-title">@T.Simulator.CustomTitle</h3>

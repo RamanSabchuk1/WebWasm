@@ -309,22 +309,18 @@ public sealed class SimulatorTexts(Language language) : TextBase(language)
 	public string PathModeLabel => T("Что задаёт ползунок пути", "What the route slider sets");
 	public string PathDuration => T("Время в пути", "Travel time");
 	public string PathDistance => T("Длина маршрута", "Route length");
-	public string CityMinMark => T("до этой отметки — минимальная цена города", "below this mark — the city min price");
-	public string CityMaxMark => T("от этой отметки — максимальная цена города", "from this mark — the city max price");
-	public string SuburbMinMark => T("до этой отметки — минимальная цена пригорода", "below this mark — the suburb min price");
-	public string SuburbMaxMark => T("от этой отметки — максимальная цена пригорода", "from this mark — the suburb max price");
-	public string CityMarks(string from, string to) => T($"Отметки: {from} и {to} — пороги цены города.", $"Marks: {from} and {to} — the city price thresholds.");
-	public string SuburbMarks(string from, string to) => T($"Отметки: {from} и {to} — пороги цены пригорода.", $"Marks: {from} and {to} — the suburb price thresholds.");
-	public string SecondValueHint(string citySpeed, string speed, string hourOutside, string hourCity, string hourHalf) => T(
-		$"Вторая величина своя в каждой точке графика: часть пути по городу едет со скоростью AvgTruckSpeedCityKmh ({citySpeed}), остальная — AvgTruckSpeedKmh ({speed}). За час это {hourOutside} за городом, {hourCity} по городу и {hourHalf}, если путь пополам. Км и минуты точки видны в подсказке графика. В настоящем заказе оба числа даёт навигатор.",
-		$"The other value differs at each chart point: the city part of the route goes at AvgTruckSpeedCityKmh ({citySpeed}), the rest at AvgTruckSpeedKmh ({speed}). In an hour that is {hourOutside} outside the city, {hourCity} in the city and {hourHalf} for a half-and-half route. The chart tooltip shows the km and minutes of each point. In a real order the navigator gives both numbers.");
-	public string ImpossibleShareHint(string maxShare, string diagonal, string roadDiagonal, string detour) => T(
-		$"Заштрихованная зона графика правее {maxShare}: такой доли города при этом пути не бывает. Город в регионе {diagonal} по прямой, по дорогам через него не больше {roadDiagonal} (RoadDetourPercent: дороги длиннее прямой на {detour}).",
-		$"The hatched chart zone to the right of {maxShare}: such a city share does not happen on this route. The region's city is {diagonal} straight across, at most {roadDiagonal} by road through it (RoadDetourPercent: roads are {detour} longer than a straight line).");
+	public string DurationHint(string from, string to, string speed, string km, string kmFrom, string kmTo) => T(
+		$"Ползунок идёт от {from} до {to}: до первого числа цена города минимальная, от второго максимальная. Км для цены пригорода — это время в пути × средняя скорость AvgTruckSpeedKmh {speed}, сейчас {km}; цена пригорода растёт от {kmFrom} до {kmTo}. Это только калькулятор: в настоящем заказе км и минуты даёт навигатор.",
+		$"The slider goes from {from} to {to}: below the first the city price is minimal, from the second it is maximal. The km for the suburb price are the travel time × the average speed AvgTruckSpeedKmh {speed}, now {km}; the suburb price grows from {kmFrom} to {kmTo}. Calculator only: in a real order the navigator gives the km and minutes.");
+	public string DistanceHint(string from, string to, string speed, string minutes, string minutesFrom, string minutesTo) => T(
+		$"Ползунок идёт от {from} до {to}: до первого числа цена пригорода минимальная, от второго максимальная. Минуты для цены города — это км ÷ средняя скорость AvgTruckSpeedKmh {speed}, сейчас {minutes}; цена города растёт от {minutesFrom} до {minutesTo}. Это только калькулятор: в настоящем заказе км и минуты даёт навигатор.",
+		$"The slider goes from {from} to {to}: below the first the suburb price is minimal, from the second it is maximal. The minutes for the city price are the km ÷ the average speed AvgTruckSpeedKmh {speed}, now {minutes}; the city price grows from {minutesFrom} to {minutesTo}. Calculator only: in a real order the navigator gives the km and minutes.");
+	public string InPath(string minutes) => T($"{minutes} в пути", $"{minutes} of travel");
+	public string TravelByKm(string minutes, string km, string speed) => T($"{minutes} в пути ({km} со скоростью AvgTruckSpeedKmh {speed})", $"{minutes} of travel ({km} at AvgTruckSpeedKmh {speed})");
 	public string SlotTitle => T("Как SlotHelper вырежет окно из слота водителя. На цену не влияет.", "How SlotHelper cuts the window from the driver's slot. Does not affect the price.");
 	public string SlotFormula(string travel, string minutes, string preparation, string roundTrip, string buffer, string trip, string loading) => T(
-		$"Окно в слоте водителя при {travel} в пути: подготовка {preparation} + рейс {minutes} × {roundTrip} × (1 + {buffer}) = {trip} + загрузка {loading} →",
-		$"Window in the driver's slot at {travel} of travel: preparation {preparation} + trip {minutes} × {roundTrip} × (1 + {buffer}) = {trip} + loading {loading} →");
+		$"Окно в слоте водителя при {travel}: подготовка {preparation} + рейс {minutes} × {roundTrip} × (1 + {buffer}) = {trip} + загрузка {loading} →",
+		$"Window in the driver's slot at {travel}: preparation {preparation} + trip {minutes} × {roundTrip} × (1 + {buffer}) = {trip} + loading {loading} →");
 	public string SlotTail(string minSlot) => T(
 		$"(края округляются к ближайшим 5 мин). Остаток слота короче {minSlot} выбрасывается.",
 		$"(the edges are rounded to the nearest 5 min). A slot remainder shorter than {minSlot} is dropped.");
@@ -333,8 +329,8 @@ public sealed class SimulatorTexts(Language language) : TextBase(language)
 	public string ProgressionSaved => T("сохранённое", "saved");
 	public string ProgressionOff => T("Сейчас 0: выключено, цены не меняются ни у одной линии.", "Now 0: off, no line changes its prices.");
 	public string ProgressionHint => T(
-		"Насколько дешевле (−) или дороже (+) становятся доставка и комиссия в заказе из двух и более доставок: от −1 до 1, то есть не больше чем на 100 %. Сила зависит от y, коэффициента применения: y = 0 — значение действует полностью, y = 1 — никак. Изменение = значение × (1 − y): при y = 0,3 и значении −0,3 доставка и комиссия дешевле на 21 %. y = 1 − e^(−z2 × w × x), z2 = 0,018 / w^0,75, w — средняя грузоподъёмность машин, x — тоннаж со второй доставки. Чем тяжелее заказ, тем y ближе к 1: от ~250 т значение уже ничего не меняет. Заказ из одной доставки не меняется. Меняются цена доставки без НДС и сбора и база комиссии; НДС, сбор и эквайринг начисляются сверху. Пересчёт — когда ползунок отпустили.",
-		"How much cheaper (−) or dearer (+) delivery and commission get in an order of two or more deliveries: from −1 to 1, that is by at most 100 %. The strength depends on y, the application factor: y = 0 — the value applies fully, y = 1 — not at all. Change = value × (1 − y): with y = 0.3 and value −0.3 delivery and commission are 21 % cheaper. y = 1 − e^(−z2 × w × x), z2 = 0.018 / w^0.75, w is the average vehicle capacity, x is the tonnage from the second delivery on. The heavier the order, the closer y is to 1: from ~250 t the value changes nothing. An order of one delivery does not change. The delivery price without VAT and fee and the commission base change; VAT, fee and acquiring are added on top. Recalculates when you release the slider.");
+		"Скидка (−) или наценка (+) на доставку и комиссию в заказе из 2 и более доставок: −0,3 = дешевле на 30 %. Сильнее всего действует на лёгкие такие заказы и слабеет с тоннажем, а как быстро — задаёт VolumePriceProgressionDecay в таблице выше. При 0,018: 2 × 10 т — на 73 % значения (−0,3 даёт −22 %), 2 × 30 т — на 28 %, 3 × 30 т — на 8 %, от ~150 т меньше 1 %. Заказ из одной доставки не меняется. На сколько действует ключ на каждую линию, видно под ползунком веса, а на заказы из 1–10 машин — во вкладке «Скидка за объём» над графиком. Меняются цена доставки без НДС и сбора и база комиссии; НДС, сбор и эквайринг начисляются сверху. Пересчёт — когда ползунок отпустили.",
+		"A discount (−) or markup (+) on delivery and commission in an order of 2 or more deliveries: −0.3 = 30 % cheaper. It acts strongest on light orders of this kind and fades with tonnage; how fast is set by VolumePriceProgressionDecay in the table above. At 0.018: 2 × 10 t — 73 % of the value (−0.3 gives −22 %), 2 × 30 t — 28 %, 3 × 30 t — 8 %, from ~150 t under 1 %. An order of one delivery does not change. How much the key acts on each line is shown under the weight slider, and on orders of 1–10 vehicles in the «Volume discount» tab above the chart. The delivery price without VAT and fee and the commission base change; VAT, fee and acquiring are added on top. Recalculates when you release the slider.");
 	public string RestoreSaved => T("Вернуть сохранённое", "Restore saved");
 
 	public string CustomTitle => T("Заказ из машин разного тоннажа", "Order with mixed capacities");
@@ -394,6 +390,7 @@ public sealed class PriceChartTexts(Language language) : TextBase(language)
 	public string ModeLabel => T("Вид графика", "Chart view");
 	public string ModeTotal => T("Итоговая цена", "Total price");
 	public string ModeParts => T("Материал · доставка · комиссия", "Material · delivery · commission");
+	public string ModeVolume => T("Скидка за объём", "Volume discount");
 	public string PerTon => T("Цена за тонну", "Price per ton");
 	public string PerTonTitle => T("Итог, делённый на вес заказа линии: так видно, какой тоннаж выгоднее",
 		"The total divided by the line's order weight: shows which capacity is cheaper");
@@ -420,7 +417,6 @@ public sealed class PriceChartTexts(Language language) : TextBase(language)
 	public string XAxisLeft => T("← весь путь за городом (цена по км)", "← whole route outside the city (priced by km)");
 	public string YAxisOrder => T("цена заказа, BYN", "order price, BYN");
 	public string YAxisPerTon => T("цена за тонну, BYN", "price per ton, BYN");
-	public string ImpossibleLabel => T("при этом пути не бывает", "not possible on this route");
 
 	public string TipTitle(string share) => T($"{share} пути по городу", $"{share} of the route in the city");
 	public string PerTonSuffix => T(" за т", " per t");
@@ -434,6 +430,24 @@ public sealed class PriceChartTexts(Language language) : TextBase(language)
 	public string ShowAll => T("Показать все", "Show all");
 	public string CustomOrder => T("свой заказ", "custom order");
 	public string CustomSeries(int deliveries, string tons) => T($"свой заказ: {deliveries} дост., {tons}", $"custom order: {deliveries} deliveries, {tons}");
+	public string VolumeHint => T(
+		"Цена заказов из 1–10 машин одного тоннажа на том же пути, что у графика. Скидка — на сколько VolumePriceProgression меняет доставку и комиссию, материал она не меняет. Как быстро скидка слабеет с ростом заказа, задаёт VolumePriceProgressionDecay в таблице настроек выше. Заказ из одной машины ключ не меняет: он для сравнения цены. Порядок строк меняется нажатием на заголовок колонки.",
+		"Prices of orders of 1–10 vehicles of one capacity on the same route as the chart. The discount is how much VolumePriceProgression changes delivery and commission; it does not change the material. How fast the discount fades as the order grows is set by VolumePriceProgressionDecay in the settings table above. An order of one vehicle is not changed by the key: it is there to compare prices. Click a column header to change the row order.");
+	public string VolumeShare => T("Доля пути по городу", "City share of the route");
+	public string VolumeOrder => T("Заказ", "Order");
+	public string VolumeDiscount => T("Скидка", "Discount");
+	public string VolumePrice(bool perTon) => perTon ? T("Цена за т", "Price per t") : T("Цена заказа", "Order price");
+	public string VolumeBuyer(bool hasCompany) => hasCompany ? T("Покупатель с компанией", "Buyer with company") : T("Покупатель без компании", "Buyer without company");
+	public string VolumeOneDelivery => T("Одна доставка: ключ не действует", "One delivery: the key does not apply");
+
+	/// <summary>«2 машины по 10 т»: число машин с русским склонением.</summary>
+	public string Trucks(int count, string weight)
+	{
+		var (mod10, mod100) = (count % 10, count % 100);
+		var word = mod10 == 1 && mod100 != 11 ? "машина" : mod10 is >= 2 and <= 4 && mod100 is < 12 or > 14 ? "машины" : "машин";
+		return T($"{count} {word} по {weight}", count == 1 ? $"1 vehicle of {weight}" : $"{count} vehicles of {weight}");
+	}
+
 	public string LegendSummary(int visible, int total) => T(
 		$"Все линии ({visible} из {total}). Нажмите на линию, чтобы оставить только её; повторное нажатие возвращает все.",
 		$"All lines ({visible} of {total}). Click a line to keep only it; click it again to show all.");

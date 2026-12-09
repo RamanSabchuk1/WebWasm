@@ -211,8 +211,8 @@ public partial class PricingSimulator : IDisposable
 				_minutes = Math.Round(point.Minutes);
 			}
 
-			_km = Math.Min(_km, r.KmLimit);
-			_minutes = Math.Min(_minutes, r.MinutesLimit);
+			_km = Math.Clamp(_km, r.MinKm, r.KmLimit);
+			_minutes = Math.Clamp(_minutes, r.MinMinutes, r.MinutesLimit);
 		}
 
 		_pathMode = mode;
@@ -317,17 +317,13 @@ public partial class PricingSimulator : IDisposable
 
 	private void ClampSliders(PricingSimulationRanges ranges)
 	{
-		_km = Math.Min(_km, ranges.KmLimit);
-		_minutes = Math.Min(_minutes, ranges.MinutesLimit);
+		_km = Math.Clamp(_km, ranges.MinKm, ranges.KmLimit);
+		_minutes = Math.Clamp(_minutes, ranges.MinMinutes, ranges.MinutesLimit);
 		_weightTons = Math.Clamp(_weightTons, ranges.MinTons, ranges.MaxTons);
 	}
 
 	/// <summary>Число для атрибутов ползунка: всегда с точкой, браузер другой формат не примет.</summary>
 	private static string Inv(double value) => value.ToString(CultureInfo.InvariantCulture);
-
-	/// <summary>Положение отметки на ползунке в процентах ширины.</summary>
-	private static string MarkLeft(double value, double min, double max) =>
-		(max <= min ? 0 : Math.Clamp((value - min) / (max - min) * 100, 0, 100)).ToString("0.#", CultureInfo.InvariantCulture) + "%";
 
 	// --- подписи ---
 
@@ -360,10 +356,15 @@ public partial class PricingSimulator : IDisposable
 	private PricingSimulationPoint? PointAtSelected() =>
 		_result?.Series.FirstOrDefault(s => s.Points.Length > 0) is { } s ? s.Points[SelectedIndex(s)] : null;
 
+	private int SelectedPoint => _result?.Series.FirstOrDefault(s => s.Points.Length > 0) is { } s ? SelectedIndex(s) : 0;
+
 	private void OnPointSelected(int index) => _selectedIndex = index;
 
-	/// <summary>Окно в слоте водителя для времени в пути выбранной точки — как его вырежет SlotHelper на backend.</summary>
-	private (double Trip, int Window, double Minutes)? SlotWindow()
+	/// <summary>
+	/// Окно в слоте водителя — как его вырежет SlotHelper на backend, по минутам точки. На ползунке км backend считает их
+	/// по скорости AvgTruckSpeedKmh.
+	/// </summary>
+	private (double Trip, int Window, double Minutes, double Km)? SlotWindow()
 	{
 		if (_result is not { } r || PointAtSelected() is not { } point)
 		{
@@ -371,7 +372,7 @@ public partial class PricingSimulator : IDisposable
 		}
 
 		var trip = point.Minutes * r.Slot.RoundTripFactor * (1 + r.Slot.TrafficBuffer);
-		return (trip, PriceChartMath.SlotWindowMinutes(r.Slot.PreparationMinutes, trip + r.Slot.LoadingMinutes), point.Minutes);
+		return (trip, PriceChartMath.SlotWindowMinutes(r.Slot.PreparationMinutes, trip + r.Slot.LoadingMinutes), point.Minutes, point.Km);
 	}
 
 	// --- таблица резолюции ---

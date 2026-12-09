@@ -218,23 +218,6 @@ td.price-default {
 	flex-wrap: wrap;
 }
 
-.range-wrap {
-	position: relative;
-	width: 100%;
-}
-
-/* Отметки порогов формулы под ползунком: ниже первой — минимальная цена, выше второй — максимальная. */
-.mark {
-	position: absolute;
-	left: var(--at);
-	bottom: -4px;
-	width: 2px;
-	height: 8px;
-	background: var(--text-muted);
-	transform: translateX(-1px);
-	pointer-events: none;
-}
-
 .truck-list {
 	display: flex;
 	flex-wrap: wrap;

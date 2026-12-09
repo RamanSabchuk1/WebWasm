@@ -23,7 +23,8 @@ public partial class Logs
 	private readonly Stack<long?> _newer = new();
 	private readonly HashSet<long> _expanded = [];
 
-	// Поля формы фильтра: применяются кнопкой «Применить» или Enter, уровни — сразу.
+	// Поля фильтра, как на странице Users: применяются сразу, текстовые — по Enter или уходу из поля.
+	private bool _showFilters;
 	private readonly HashSet<string> _levels = [];
 	private string? _status;
 	private string? _method;
@@ -50,14 +51,17 @@ public partial class Logs
 
 	private async Task Apply()
 	{
+		// Свойство ищется, когда заданы и имя, и значение: иначе уход из поля имени искал бы пустое значение.
 		var propertyKey = LogFilter.Clean(_propertyKey);
+		var propertyValue = string.IsNullOrEmpty(_propertyValue) ? null : _propertyValue;
+		var withProperty = propertyKey is not null && propertyValue is not null;
 		_filter = new LogFilter(
 			[.. LogFilter.LevelOptions.Where(_levels.Contains)],
 			LogFilter.Clean(_status),
 			LogFilter.Clean(_method),
 			LogFilter.Clean(_text),
-			propertyKey,
-			propertyKey is null ? null : _propertyValue ?? string.Empty,
+			withProperty ? propertyKey : null,
+			withProperty ? propertyValue : null,
 			_onlyExceptions,
 			_until,
 			_take);
@@ -74,9 +78,17 @@ public partial class Logs
 		await Apply();
 	}
 
-	private async Task ToggleLevel(string level)
+	private async Task AddLevel(ChangeEventArgs e)
 	{
-		_levels.Toggle(level);
+		if (e.Value?.ToString() is { } level && LogFilter.LevelOptions.Contains(level) && _levels.Add(level))
+		{
+			await Apply();
+		}
+	}
+
+	private async Task RemoveLevel(string level)
+	{
+		_levels.Remove(level);
 		await Apply();
 	}
 
@@ -84,8 +96,19 @@ public partial class Logs
 	{
 		_propertyKey = property.Key;
 		_propertyValue = property.Value;
+		_showFilters = true;
 		await Apply();
 	}
+
+	/// <summary>Сколько фильтров включено, как считает страница Users: каждый уровень отдельно, поиск — тоже фильтр.</summary>
+	private int ActiveFilterCount =>
+		_filter.Levels.Count
+		+ (_filter.Status is null ? 0 : 1)
+		+ (_filter.Method is null ? 0 : 1)
+		+ (_filter.Text is null ? 0 : 1)
+		+ (_filter.PropertyKey is null ? 0 : 1)
+		+ (_filter.UntilLocal is null ? 0 : 1)
+		+ (_filter.OnlyExceptions ? 1 : 0);
 
 	private async Task Older()
 	{

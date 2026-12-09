@@ -1,18 +1,16 @@
-.log-filters .toolbar {
-	margin-bottom: 0;
-}
-
-.field.short {
-	width: 120px;
-}
-
-/* ничего не выбрано — все уровни; бледнеют только невыбранные рядом с выбранными */
-.has-selection .level-chip[aria-pressed="false"] {
-	opacity: 0.45;
+/* панель фильтров — как на странице Users */
+.filters {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: var(--space-4);
+	margin-bottom: var(--space-4);
+	padding: var(--space-4);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-lg);
 }
 
 .log-status {
-	margin: var(--space-3) 0;
+	margin: 0 0 var(--space-3);
 }
 
 .expandable {

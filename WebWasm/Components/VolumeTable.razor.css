@@ -1,0 +1,25 @@
+.vt-hint {
+	margin-bottom: var(--space-3);
+}
+
+.vt-point {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2) var(--space-3);
+	margin-bottom: var(--space-3);
+}
+
+	.vt-point input[type="range"] {
+		flex: 1 1 200px;
+		max-width: 420px;
+	}
+
+	.vt-point .caption {
+		margin-left: var(--space-2);
+		font-weight: 400;
+	}
+
+.vt-order .caption {
+	margin-left: var(--space-2);
+}

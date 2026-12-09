@@ -15,27 +15,61 @@
 	</div>
 
 	<div class="card">
-		<form class="stack log-filters" @onsubmit="Apply">
-			<div class="cluster @(_levels.Count > 0 ? "has-selection" : null)" role="group" aria-label="@T.Logs.Level">
-				@foreach (var level in LogFilter.LevelOptions)
+		<div class="toolbar">
+			<label class="search">
+				<Icon Name="IconName.Search" />
+				<input type="search" placeholder="@T.Logs.TextSearch" aria-label="@T.Logs.TextSearch" maxlength="200" @bind="_text" @bind:after="Apply" />
+			</label>
+			<button type="button" class="btn" aria-expanded="@Aria.State(_showFilters)" @onclick="() => _showFilters = !_showFilters">
+				<Icon Name="IconName.Filter" />
+				@T.Logs.Filters
+				@if (ActiveFilterCount > 0)
 				{
-					<button type="button" @key="level" class="btn btn-sm level-chip" aria-pressed="@Aria.State(_levels.Contains(level))" @onclick="() => ToggleLevel(level)">
-						<span class="@StatusTone.OfLogLevel(level).Badge()">@level</span>
-					</button>
+					<span class="badge badge-neutral tabular" title="@T.Logs.ActiveFilters(ActiveFilterCount)">@ActiveFilterCount</span>
 				}
-			</div>
-			<div class="toolbar">
-				<label class="search">
-					<Icon Name="IconName.Search" />
-					<input type="search" placeholder="@T.Logs.TextSearch" aria-label="@T.Logs.TextSearch" maxlength="200" @bind="_text" />
-				</label>
-				<div class="field short">
-					<label for="log-status">@T.Logs.Status</label>
-					<input id="log-status" placeholder="@T.Logs.StatusPlaceholder" maxlength="3" @bind="_status" />
+				<Icon Name="@(_showFilters ? IconName.ChevronUp : IconName.ChevronDown)" />
+			</button>
+			@if (ActiveFilterCount > 0)
+			{
+				<button type="button" class="btn btn-ghost" @onclick="Reset">@T.Common.Reset</button>
+			}
+		</div>
+
+		@if (_showFilters)
+		{
+			<div class="filters">
+				<div class="field">
+					<label for="log-level">@T.Logs.Level</label>
+					<select id="log-level" @onchange="AddLevel" value="">
+						<option value="" selected hidden>@T.Logs.SelectLevel</option>
+						@foreach (var level in LogFilter.LevelOptions.Where(x => !_levels.Contains(x)))
+						{
+							<option value="@level" @key="level">@level</option>
+						}
+					</select>
+					@if (_levels.Count > 0)
+					{
+						<div class="cluster">
+							@foreach (var level in LogFilter.LevelOptions.Where(_levels.Contains))
+							{
+								<button type="button" class="btn btn-sm" @key="level" @onclick="() => RemoveLevel(level)"
+										title="@T.Logs.RemoveFilter(level)" aria-label="@T.Logs.RemoveFilter(level)">
+									@level
+									<Icon Name="IconName.Close" />
+								</button>
+							}
+						</div>
+					}
 				</div>
-				<div class="field short">
+
+				<div class="field">
+					<label for="log-status">@T.Logs.Status</label>
+					<input id="log-status" placeholder="@T.Logs.StatusPlaceholder" maxlength="3" @bind="_status" @bind:after="Apply" />
+				</div>
+
+				<div class="field">
 					<label for="log-method">@T.Logs.Method</label>
-					<select id="log-method" @bind="_method">
+					<select id="log-method" @bind="_method" @bind:after="Apply">
 						<option value="">@T.Common.Any</option>
 						@foreach (var method in LogFilter.MethodOptions)
 						{
@@ -43,19 +77,31 @@
 						}
 					</select>
 				</div>
+
 				<div class="field">
 					<label for="log-key">@T.Logs.PropertyKey</label>
-					<input id="log-key" placeholder="@T.Logs.PropertyKeyPlaceholder" maxlength="64" @bind="_propertyKey" />
+					<input id="log-key" placeholder="@T.Logs.PropertyKeyPlaceholder" maxlength="64" @bind="_propertyKey" @bind:after="Apply" />
 				</div>
+
 				<div class="field">
 					<label for="log-value">@T.Logs.PropertyValue</label>
-					<input id="log-value" maxlength="200" @bind="_propertyValue" />
+					<input id="log-value" maxlength="200" @bind="_propertyValue" @bind:after="Apply" />
 				</div>
+
 				<div class="field">
 					<label for="log-until">@T.Logs.Until</label>
-					<input id="log-until" type="datetime-local" @bind="_until" />
+					<input id="log-until" type="datetime-local" @bind="_until" @bind:after="Apply" />
 				</div>
-				<div class="field short">
+
+				<div class="field">
+					<span class="field-label">@T.Logs.Exception</span>
+					<label class="checkbox">
+						<input type="checkbox" @bind="_onlyExceptions" @bind:after="Apply" />
+						@T.Logs.OnlyExceptions
+					</label>
+				</div>
+
+				<div class="field">
 					<label for="log-take">@T.Logs.PageSize</label>
 					<select id="log-take" @bind="_take" @bind:after="Apply">
 						@foreach (var take in LogFilter.TakeOptions)
@@ -64,19 +110,8 @@
 						}
 					</select>
 				</div>
-				<label class="checkbox">
-					<input type="checkbox" @bind="_onlyExceptions" />
-					@T.Logs.OnlyExceptions
-				</label>
-				<div class="cluster">
-					<button type="submit" class="btn btn-primary btn-sm">
-						<Icon Name="IconName.Filter" />
-						@T.Common.Apply
-					</button>
-					<button type="button" class="btn btn-ghost btn-sm" @onclick="Reset">@T.Common.Reset</button>
-				</div>
 			</div>
-		</form>
+		}
 
 		<p class="hint log-status" role="status">
 			@if (_filter.IsFiltered)
@@ -155,8 +190,8 @@
 															<dt @key="property.Key">@property.Key</dt>
 															<dd>
 																<span class="prop-value">@property.Value</span>
-																@* Составное значение (XML) и длинное значение фильтр сервера не примет точно. *@
-																@if (property.Value.Length <= 200 && !property.Value.StartsWith('<'))
+																@* Пустое, составное (XML) и длинное значение фильтр сервера точно не найдёт. *@
+																@if (property.Value.Length is > 0 and <= 200 && !property.Value.StartsWith('<'))
 																{
 																	var filterLabel = T.Logs.FilterByProperty(property.Key);
 																	<button type="button" class="btn btn-ghost btn-icon btn-sm" title="@filterLabel" aria-label="@filterLabel"

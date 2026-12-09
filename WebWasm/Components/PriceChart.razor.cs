@@ -29,10 +29,15 @@ public partial class PriceChart
 	/// <summary>Точка оси X, выбранная касанием или кликом (для разбивки заказа из разных грузовиков под графиком).</summary>
 	[Parameter] public EventCallback<int> PointSelected { get; set; }
 
+	/// <summary>Выбранная точка оси X: по ней считает вкладка «Скидка за объём», и её ползунок меняет ту же точку.</summary>
+	[Parameter] public int SelectedIndex { get; set; }
+
+	/// <summary>Volume — не график, а таблица заказов из 1–10 машин (<see cref="VolumeTable"/>).</summary>
 	private enum ViewMode
 	{
 		Total,
 		Parts,
+		Volume,
 	}
 
 	private const double Ml = 64;

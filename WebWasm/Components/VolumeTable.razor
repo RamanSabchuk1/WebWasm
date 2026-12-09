@@ -1,0 +1,67 @@
+<p class="hint vt-hint">@T.PriceChart.VolumeHint</p>
+
+<div class="vt-point">
+	<label for="vt-share">@T.PriceChart.VolumeShare</label>
+	<input id="vt-share" type="range" min="0" max="@(Steps - 1)" step="1" value="@Index" @oninput="OnShareInput" />
+	<strong class="tabular">
+		@T.Pricing.Share(Point?.TMode ?? 0)
+		@if (Point is { } point)
+		{
+			<span class="caption">@T.Pricing.Km(point.Km) · @T.Pricing.Minutes(point.Minutes)</span>
+		}
+	</strong>
+</div>
+
+<div class="table-wrap">
+	<table>
+		<thead>
+			<tr>
+				<th rowspan="2" aria-sort="@SortState(SortKind.Order, _sortCompany)">
+					<button type="button" class="col-title" @onclick="() => SortBy(SortKind.Order, _sortCompany)">@T.PriceChart.VolumeOrder</button>
+				</th>
+				@foreach (var company in Buyers)
+				{
+					<th colspan="2" class="num" @key="company">@T.PriceChart.VolumeBuyer(company)</th>
+				}
+			</tr>
+			<tr>
+				@foreach (var company in Buyers)
+				{
+					<th class="num" @key="(company, SortKind.Discount)" aria-sort="@SortState(SortKind.Discount, company)">
+						<button type="button" class="col-title" @onclick="() => SortBy(SortKind.Discount, company)">@T.PriceChart.VolumeDiscount</button>
+					</th>
+					<th class="num" @key="(company, SortKind.Price)" aria-sort="@SortState(SortKind.Price, company)">
+						<button type="button" class="col-title" @onclick="() => SortBy(SortKind.Price, company)">@T.PriceChart.VolumePrice(PerTon)</button>
+					</th>
+				}
+			</tr>
+		</thead>
+		<tbody>
+			@foreach (var row in Rows)
+			{
+				<tr @key="(row.WeightKg, row.Deliveries)">
+					<td class="nowrap vt-order">
+						@T.PriceChart.Trucks(row.Deliveries, T.Pricing.KgAsTons(row.WeightKg))
+						@if (row.Deliveries > 1)
+						{
+							<span class="caption">@T.Pricing.Tons(row.Tons)</span>
+						}
+					</td>
+					@foreach (var company in Buyers)
+					{
+						var price = PriceOf(row, company);
+						if (!HasPrice(price))
+						{
+							<td colspan="2" class="danger-text" @key="company" title="@price.Error">@T.Simulator.NoPriceCell</td>
+						}
+						else
+						{
+							<td class="num" @key="(company, SortKind.Discount)" title="@(row.Deliveries > 1 ? null : T.PriceChart.VolumeOneDelivery)">@Effect(row, price)</td>
+							<td class="num strong" @key="(company, SortKind.Price)">@T.Pricing.Money(Value(row, price))</td>
+						}
+					}
+				</tr>
+			}
+		</tbody>
+	</table>
+</div>

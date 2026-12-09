@@ -9,6 +9,7 @@
 	<div class="segmented mode-switch" role="group" aria-label="@T.PriceChart.ModeLabel">
 		<button type="button" aria-pressed="@Aria.State(_mode == ViewMode.Total)" @onclick="() => SetMode(ViewMode.Total)">@T.PriceChart.ModeTotal</button>
 		<button type="button" aria-pressed="@Aria.State(_mode == ViewMode.Parts)" @onclick="() => SetMode(ViewMode.Parts)">@T.PriceChart.ModeParts</button>
+		<button type="button" aria-pressed="@Aria.State(_mode == ViewMode.Volume)" @onclick="() => SetMode(ViewMode.Volume)">@T.PriceChart.ModeVolume</button>
 	</div>
 	<label class="checkbox" title="@T.PriceChart.PerTonTitle">
 		<input type="checkbox" checked="@_perTon" @onchange="OnPerTonChanged" />
@@ -41,103 +42,99 @@
 	</p>
 }
 
-<div class="chart-wrap" @ref="_container">
-	<svg viewBox="0 0 @Svg(_width) @Svg(Height)" width="100%" height="@Svg(Height)" role="img" aria-label="@T.PriceChart.AriaLabel">
-		@foreach (var t in _yTicks)
-		{
-			<g @key="t">
-				<line class="grid" x1="@Svg(Ml)" x2="@Svg(Ml + PlotWidth)" y1="@Svg(Y((decimal)t))" y2="@Svg(Y((decimal)t))" />
-				<text class="tick" x="@Svg(Ml - 6)" y="@Svg(Y((decimal)t) + 4)" text-anchor="end">@T.Pricing.Number(t, 2)</text>
-			</g>
-		}
-		@for (var i = 0; i < XTicks.Length; i++)
-		{
-			var t = XTicks[i];
-			<g @key="i">
-				<line class="grid" x1="@Svg(X(t))" x2="@Svg(X(t))" y1="@Svg(Mt)" y2="@Svg(Mt + PlotHeight)" />
-				@if (!Narrow || i % 2 == 0)
-				{
-					<g><text class="tick" x="@Svg(X(t))" y="@Svg(Mt + PlotHeight + 16)" text-anchor="middle">@T.Pricing.Share(t)</text></g>
-				}
-			</g>
-		}
-		<text class="axis-title" x="@Svg(Ml + PlotWidth)" y="@Svg(Height - 6)" text-anchor="end">@(Narrow ? T.PriceChart.XAxisShort : T.PriceChart.XAxis)</text>
-		@if (!Narrow)
-		{
-			<g><text class="axis-title" x="@Svg(Ml)" y="@Svg(Height - 6)" text-anchor="start">@T.PriceChart.XAxisLeft</text></g>
-		}
-		<text class="axis-title" x="@Svg(Ml)" y="@Svg(Mt - 4)" text-anchor="start">@(_perTon ? T.PriceChart.YAxisPerTon : T.PriceChart.YAxisOrder)</text>
-
-		@if (Result.Ranges.MaxCityShare < 1)
-		{
-			var from = X(Result.Ranges.MaxCityShare);
-			<defs>
-				<pattern id="pc-impossible" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-					<line class="impossible-hatch" x1="0" y1="0" x2="0" y2="8" />
-				</pattern>
-			</defs>
-			<rect class="impossible" x="@Svg(from)" y="@Svg(Mt)" width="@Svg(X(1) - from)" height="@Svg(PlotHeight)" />
-			<g><text class="impossible-label" x="@Svg(X(1) - 4)" y="@Svg(Mt + 14)" text-anchor="end">@T.PriceChart.ImpossibleLabel</text></g>
-		}
-
-		@for (var i = 0; i < _bandPolygons.Count; i++)
-		{
-			<polygon @key="BandKey(i)" class="band @_bandColors[i]" points="@_bandPolygons[i]" />
-		}
-		@foreach (var p in _paths)
-		{
-			<path @key="p.Key" class="series @p.Color" d="@p.D" stroke-width="@Svg(p.Width)" stroke-dasharray="@p.Dash" stroke-opacity="@Svg(p.Opacity)" />
-		}
-		@foreach (var l in _labels)
-		{
-			<g @key="l.Key" class="@l.Color"><text class="series-label" x="@Svg(l.X)" y="@Svg(l.Y + 4)" text-anchor="@l.Anchor">@l.Text</text></g>
-		}
-		@foreach (var s in _stars)
-		{
-			<path @key="s.Key" d="@StarPath(s.X, s.Y)" class="star @CustomColor" />
-		}
-
-		@if (ActiveIndex is { } index)
-		{
-			<line class="hover-line @(_hoverIndex is null ? "pinned" : "")" x1="@Svg(X(TModeAt(index)))" x2="@Svg(X(TModeAt(index)))" y1="@Svg(Mt)" y2="@Svg(Mt + PlotHeight)" />
-			@foreach (var row in _tipRows.Where(r => r.Highlight))
+@if (_mode == ViewMode.Volume)
+{
+	<VolumeTable Result="Result" PerTon="_perTon" HiddenWeights="_hiddenWeights" HiddenBuyers="_hiddenBuyers"
+				 SelectedIndex="SelectedIndex" SelectedIndexChanged="PointSelected" />
+}
+else
+{
+	<div class="chart-wrap" @ref="_container">
+		<svg viewBox="0 0 @Svg(_width) @Svg(Height)" width="100%" height="@Svg(Height)" role="img" aria-label="@T.PriceChart.AriaLabel">
+			@foreach (var t in _yTicks)
 			{
-				<circle @key="row.Key" class="hover-dot @row.Color" cx="@Svg(X(TModeAt(index)))" cy="@Svg(row.Y)" r="4" />
+				<g @key="t">
+					<line class="grid" x1="@Svg(Ml)" x2="@Svg(Ml + PlotWidth)" y1="@Svg(Y((decimal)t))" y2="@Svg(Y((decimal)t))" />
+					<text class="tick" x="@Svg(Ml - 6)" y="@Svg(Y((decimal)t) + 4)" text-anchor="end">@T.Pricing.Number(t, 2)</text>
+				</g>
 			}
-		}
-		<rect class="hit" x="@Svg(Ml)" y="@Svg(Mt)" width="@Svg(PlotWidth)" height="@Svg(PlotHeight)"
-			  @onpointerenter="OnPointerEnter" @onpointermove="OnPointerMove" @onpointerdown="OnPointerDown" @onpointerleave="OnPointerLeave" />
-	</svg>
+			@for (var i = 0; i < XTicks.Length; i++)
+			{
+				var t = XTicks[i];
+				<g @key="i">
+					<line class="grid" x1="@Svg(X(t))" x2="@Svg(X(t))" y1="@Svg(Mt)" y2="@Svg(Mt + PlotHeight)" />
+					@if (!Narrow || i % 2 == 0)
+					{
+						<g><text class="tick" x="@Svg(X(t))" y="@Svg(Mt + PlotHeight + 16)" text-anchor="middle">@T.Pricing.Share(t)</text></g>
+					}
+				</g>
+			}
+			<text class="axis-title" x="@Svg(Ml + PlotWidth)" y="@Svg(Height - 6)" text-anchor="end">@(Narrow ? T.PriceChart.XAxisShort : T.PriceChart.XAxis)</text>
+			@if (!Narrow)
+			{
+				<g><text class="axis-title" x="@Svg(Ml)" y="@Svg(Height - 6)" text-anchor="start">@T.PriceChart.XAxisLeft</text></g>
+			}
+			<text class="axis-title" x="@Svg(Ml)" y="@Svg(Mt - 4)" text-anchor="start">@(_perTon ? T.PriceChart.YAxisPerTon : T.PriceChart.YAxisOrder)</text>
 
-	@if (ActiveIndex is { } tipIndex && _tipRows.Count > 0)
-	{
-		<div class="pc-tooltip pc-tooltip-@TooltipSide(tipIndex)">
-			<div class="pc-tooltip-title">
-				@T.PriceChart.TipTitle(T.Pricing.Share(TModeAt(tipIndex)))
-				@if (PointAt(tipIndex) is { } any)
+			@for (var i = 0; i < _bandPolygons.Count; i++)
+			{
+				<polygon @key="BandKey(i)" class="band @_bandColors[i]" points="@_bandPolygons[i]" />
+			}
+			@foreach (var p in _paths)
+			{
+				<path @key="p.Key" class="series @p.Color" d="@p.D" stroke-width="@Svg(p.Width)" stroke-dasharray="@p.Dash" stroke-opacity="@Svg(p.Opacity)" />
+			}
+			@foreach (var l in _labels)
+			{
+				<g @key="l.Key" class="@l.Color"><text class="series-label" x="@Svg(l.X)" y="@Svg(l.Y + 4)" text-anchor="@l.Anchor">@l.Text</text></g>
+			}
+			@foreach (var s in _stars)
+			{
+				<path @key="s.Key" d="@StarPath(s.X, s.Y)" class="star @CustomColor" />
+			}
+
+			@if (ActiveIndex is { } index)
+			{
+				<line class="hover-line @(_hoverIndex is null ? "pinned" : "")" x1="@Svg(X(TModeAt(index)))" x2="@Svg(X(TModeAt(index)))" y1="@Svg(Mt)" y2="@Svg(Mt + PlotHeight)" />
+				@foreach (var row in _tipRows.Where(r => r.Highlight))
 				{
-					<span class="pc-tooltip-sub">@T.Pricing.Km(any.Km) · @T.Pricing.Minutes(any.Minutes)</span>
+					<circle @key="row.Key" class="hover-dot @row.Color" cx="@Svg(X(TModeAt(index)))" cy="@Svg(row.Y)" r="4" />
+				}
+			}
+			<rect class="hit" x="@Svg(Ml)" y="@Svg(Mt)" width="@Svg(PlotWidth)" height="@Svg(PlotHeight)"
+				  @onpointerenter="OnPointerEnter" @onpointermove="OnPointerMove" @onpointerdown="OnPointerDown" @onpointerleave="OnPointerLeave" />
+		</svg>
+
+		@if (ActiveIndex is { } tipIndex && _tipRows.Count > 0)
+		{
+			<div class="pc-tooltip pc-tooltip-@TooltipSide(tipIndex)">
+				<div class="pc-tooltip-title">
+					@T.PriceChart.TipTitle(T.Pricing.Share(TModeAt(tipIndex)))
+					@if (PointAt(tipIndex) is { } any)
+					{
+						<span class="pc-tooltip-sub">@T.Pricing.Km(any.Km) · @T.Pricing.Minutes(any.Minutes)</span>
+					}
+				</div>
+				@foreach (var row in _tipRows.Take(MaxTipRows))
+				{
+					<div @key="row.Key" class="pc-tooltip-row @(row.Highlight ? "near" : "")">
+						<span class="swatch @row.Color"></span>
+						<span class="pc-tooltip-label">@row.Label</span>
+						<span class="pc-tooltip-value">@row.Text</span>
+					</div>
+				}
+				@if (_tipRows.Count > MaxTipRows)
+				{
+					<div class="pc-tooltip-more">@T.PriceChart.MoreRows(_tipRows.Count - MaxTipRows)</div>
+				}
+				@if (_hoverIndex is null)
+				{
+					<div class="pc-tooltip-more">@T.PriceChart.Pinned</div>
 				}
 			</div>
-			@foreach (var row in _tipRows.Take(MaxTipRows))
-			{
-				<div @key="row.Key" class="pc-tooltip-row @(row.Highlight ? "near" : "")">
-					<span class="swatch @row.Color"></span>
-					<span class="pc-tooltip-label">@row.Label</span>
-					<span class="pc-tooltip-value">@row.Text</span>
-				</div>
-			}
-			@if (_tipRows.Count > MaxTipRows)
-			{
-				<div class="pc-tooltip-more">@T.PriceChart.MoreRows(_tipRows.Count - MaxTipRows)</div>
-			}
-			@if (_hoverIndex is null)
-			{
-				<div class="pc-tooltip-more">@T.PriceChart.Pinned</div>
-			}
-		</div>
-	}
-</div>
+		}
+	</div>
+}
 
 <div class="filters">
 	<div class="filter-group">
@@ -164,19 +161,22 @@
 	</button>
 </div>
 
-<details class="legend">
-	<summary>@T.PriceChart.LegendSummary(_series.Count(s => s.Visible), _series.Count)</summary>
-	<div class="legend-list">
-		@foreach (var s in _series)
-		{
-			<button type="button" class="legend-item @(s.Visible ? "" : "off")" @key="s.Key" @onclick="() => Isolate(s)" aria-pressed="@Aria.State(s.Visible)" title="@s.Series.Error">
-				<svg class="@s.Color" width="28" height="10" aria-hidden="true"><line class="series" x1="0" x2="28" y1="5" y2="5" stroke-width="@Svg(s.StrokeWidth)" stroke-dasharray="@s.Dash" /></svg>
-				@s.Label
-				@if (s.Series.Error is not null)
-				{
-					<span class="legend-error">@T.Pricing.NoPrice</span>
-				}
-			</button>
-		}
-	</div>
-</details>
+@if (_mode != ViewMode.Volume)
+{
+	<details class="legend">
+		<summary>@T.PriceChart.LegendSummary(_series.Count(s => s.Visible), _series.Count)</summary>
+		<div class="legend-list">
+			@foreach (var s in _series)
+			{
+				<button type="button" class="legend-item @(s.Visible ? "" : "off")" @key="s.Key" @onclick="() => Isolate(s)" aria-pressed="@Aria.State(s.Visible)" title="@s.Series.Error">
+					<svg class="@s.Color" width="28" height="10" aria-hidden="true"><line class="series" x1="0" x2="28" y1="5" y2="5" stroke-width="@Svg(s.StrokeWidth)" stroke-dasharray="@s.Dash" /></svg>
+					@s.Label
+					@if (s.Series.Error is not null)
+					{
+						<span class="legend-error">@T.Pricing.NoPrice</span>
+					}
+				</button>
+			}
+		</div>
+	</details>
+}

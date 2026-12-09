@@ -22,6 +22,10 @@ public sealed class LogsTexts(Language language) : TextBase(language)
 	public string EmptyFiltered => T("В проверенных записях под фильтр ничего не подошло", "Nothing in the checked entries matches the filter");
 	public string LoadFailed(string reason) => T($"Не удалось загрузить журнал: {reason}", $"Could not load the logs: {reason}");
 
+	public string Filters => T("Фильтры", "Filters");
+	public string ActiveFilters(int count) => T($"Включено фильтров: {count}", $"{count} filter(s) on");
+	public string SelectLevel => T("Выберите уровень", "Select a level");
+	public string RemoveFilter(string name) => T($"Убрать фильтр «{name}»", $"Remove the «{name}» filter");
 	public string Status => T("Код ответа", "Response code");
 	public string StatusPlaceholder => T("404 или 5xx", "404 or 5xx");
 	public string Method => T("Метод", "Method");

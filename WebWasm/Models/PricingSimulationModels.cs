@@ -49,9 +49,8 @@ public record PricingSimulationCell(
 public record PricingSimulationSetting(string Key, string Description, decimal? Min, decimal? Max, PricingSimulationCell[] Cells);
 
 /// <summary>
-/// Границы ползунков и пороги формулы. Км и минуты точки графика связаны скоростями города и пригорода по доле города.
-/// RoadDetour — насколько путь по дорогам длиннее прямой (0.3 = 30 %). MaxCityShare — доля города, больше которой при текущем
-/// ползунке не бывает (по городу не проехать больше CityDiagonalKm × (1 + RoadDetour)).
+/// Границы ползунков и пороги формулы. Ползунки пути идут от нижнего порога до KmLimit и MinutesLimit (верхний
+/// порог, округлённый вверх). Вторая величина пути считается по SpeedKmh (AvgTruckSpeedKmh): км = минуты × SpeedKmh / 60.
 /// </summary>
 public record PricingSimulationRanges(
 	double MinKm,
@@ -64,9 +63,6 @@ public record PricingSimulationRanges(
 	double MaxTons,
 	double SpeedCityKmh,
 	double SpeedKmh,
-	double RoadDetour,
-	double CityDiagonalKm,
-	double MaxCityShare,
 	int VolumeMaxDeliveries);
 
 public record PricingSimulationSlot(double RoundTripFactor, double TrafficBuffer, double LoadingMinutes, double PreparationMinutes, int MinSlotMinutes);
@@ -97,6 +93,17 @@ public record PricingSimulationSeries(
 	PricingSimulationPoint[] Points,
 	string? Error);
 
+/// <summary>Строка вкладки «Скидка за объём»: заказ из Deliveries машин по WeightKg у покупателя без компании и с компанией.</summary>
+public record PricingSimulationVolumeRow(
+	uint WeightKg,
+	int Deliveries,
+	double Tons,
+	PricingSimulationVolumePrice NoCompany,
+	PricingSimulationVolumePrice Company);
+
+/// <summary>Totals — итог заказа в каждой точке оси X, по тем же индексам, что Points линии.</summary>
+public record PricingSimulationVolumePrice(double VolumeFactor, decimal VolumeMultiplier, decimal[] Totals, string? Error);
+
 public record PricingSimulationPrice(decimal Min, decimal Max, bool FromDefault, bool IsOverride);
 
 public record PricingSimulationRegionPrice(uint WeightKg, PricingSimulationPrice? City, PricingSimulationPrice? Neighborhood);
@@ -110,7 +117,8 @@ public record PricingSimulationResult(
 	double SupplierRebatePercent,
 	double CarrierRebatePercent,
 	decimal VolumePriceProgression,
-	PricingSimulationSeries[] Series);
+	PricingSimulationSeries[] Series,
+	PricingSimulationVolumeRow[] VolumeRows);
 
 public record PricingSimulationLoadingPlace(Guid Id, string Name, decimal CostPerTon, string? MaterialName, Guid CompanyId, string CompanyName, string ProducerName, Guid RegionId);
 
