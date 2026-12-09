@@ -74,8 +74,8 @@ public sealed class PricingTexts(Language language) : TextBase(language)
 	public string NotSet => T("не задано", "not set");
 
 	public string Subtitle => T(
-		"Ставки, сборы и пороги расчёта цены. Значение берётся с самого точного уровня: компания → тип материала → глобальный → по умолчанию. Уровень без своего значения наследует его.",
-		"Rates, fees and thresholds of the price calculation. The most specific level wins: company → material type → global → default. A level without its own value inherits it.");
+		"Ставки, сборы и пороги расчёта цены. Значение берётся с самого точного уровня: компания → тип материала → глобальный → по умолчанию. Уровень без своего значения наследует его. Исключение — НДС и Fee: комиссия берёт только глобальный уровень; доставка — только компанию перевозчика, иначе 0; материал — точку погрузки, иначе компанию поставщика, иначе 0.",
+		"Rates, fees and thresholds of the price calculation. The most specific level wins: company → material type → global → default. A level without its own value inherits it. Exception: VAT and Fee. The commission takes only the global level; the delivery only the carrier company, otherwise 0; the material the loading place, otherwise the supplier company, otherwise 0.");
 	public string TabsLabel => T("Раздел", "Section");
 	public string TabSettings => T("Настройки", "Settings");
 	public string TabSimulator => T("Калькулятор", "Calculator");
@@ -245,8 +245,8 @@ public sealed class SimulatorTexts(Language language) : TextBase(language)
 	public string GroupMaterialHint => T("Цена поставщика. Его компания влияет только здесь.", "Supplier price. The supplier's company matters only here.");
 	public string GroupDelivery => T("Доставка", "Delivery");
 	public string GroupDeliveryHint => T(
-		"При создании заказа перевозчик неизвестен, поэтому его настройки действуют только в правой колонке.",
-		"The carrier is unknown when an order is created, so its settings apply only in the right column.");
+		"При создании заказа перевозчик неизвестен, поэтому его настройки действуют только в правой колонке. НДС и сбор перевозчика не забирают из комиссии и не добавляют в неё: они только делят сумму доставки на цену без НДС, НДС и сбор. Деньги между доставкой и комиссией двигает только скидка перевозчика, она считается от суммы доставки без его сбора.",
+		"The carrier is unknown when an order is created, so its settings apply only in the right column. The carrier's VAT and fee neither take from the commission nor add to it: they only split the delivery sum into the price without VAT, the VAT and the fee. Only the carrier rebate moves money between delivery and commission; it is taken from the delivery sum without the carrier's fee.");
 	public string StageOnCreate => T("при создании заказа", "on order creation");
 	public string StageForCarrier => T("у перевозчика", "for the carrier");
 	public string GroupCommission => T("Комиссия платформы", "Platform commission");
@@ -262,8 +262,8 @@ public sealed class SimulatorTexts(Language language) : TextBase(language)
 	public string StagesJoin => T(" и ", " and ");
 
 	public string NoteChooseCarrier => T(
-		"выберите перевозчика в блоке «Участники заказа», чтобы подставить его НДС и сбор",
-		"choose a carrier under «Order participants» to apply its VAT and fee");
+		"выберите перевозчика в блоке «Участники заказа», чтобы увидеть его настройки",
+		"choose a carrier under «Order participants» to see its settings");
 	public string NoteCompanyIgnored => T("настройки компании не действуют", "company settings do not apply");
 	public string NoteNoBuyer => T("компания не выбрана: считается как компания без своих настроек", "no company chosen: counted as a company without its own settings");
 	public string NoteBuyerChosen => T("действуют настройки выбранного покупателя", "the chosen buyer's settings apply");
@@ -372,8 +372,8 @@ public sealed class SimulatorTexts(Language language) : TextBase(language)
 		$"Плюс — скидка поставщика: материал дешевеет на неё целиком. Доля RebateCapturePercent (сейчас {capture}) этой скидки уходит в комиссию платформы, остальное удешевляет заказ. Минус — наценка на материал, RebateCapturePercent не участвует. Пример: материал 100, скидка 50, захват 0,5 — материал 50, комиссия +25, заказ дешевле на 25.",
 		$"Plus is a supplier rebate: the material gets cheaper by all of it. The RebateCapturePercent share (now {capture}) of the rebate goes to the platform commission, the rest makes the order cheaper. Minus is a markup on the material, RebateCapturePercent does not apply. Example: material 100, rebate 50, capture 0.5 — material 50, commission +25, order 25 cheaper.");
 	public string CarrierRebateHint(string partsView, string carrierView) => T(
-		$"Плюс — эта доля цены доставки остаётся платформе, минус — платформа доплачивает перевозчику. Итог покупателя не меняется: смотрите вид «{partsView}» с галочкой «{carrierView}», он включится сам.",
-		$"Plus: this share of the delivery price stays with the platform; minus: the platform pays the carrier extra. The buyer's total does not change: see the «{partsView}» view with «{carrierView}» checked, it turns on by itself.");
+		$"Плюс — эта доля цены доставки без сбора перевозчика остаётся платформе, минус — платформа доплачивает перевозчику. Итог покупателя не меняется: смотрите вид «{partsView}» с галочкой «{carrierView}», он включится сам.",
+		$"Plus: this share of the delivery price without the carrier's fee stays with the platform; minus: the platform pays the carrier extra. The buyer's total does not change: see the «{partsView}» view with «{carrierView}» checked, it turns on by itself.");
 	public string NegativePrice => T("Цена не может быть отрицательной.", "The price cannot be negative.");
 	public string RebateRange => T("Скидка — от −100 до 100 %.", "The rebate is from −100 to 100 %.");
 
@@ -405,8 +405,8 @@ public sealed class PriceChartTexts(Language language) : TextBase(language)
 		"Бледная тонкая линия — итог; точки — материал (М); штрихи — доставки (Д); сплошная — комиссия (К).",
 		"The pale thin line is the total; dots are material (M); dashes are deliveries (D); solid is commission (C).");
 	public string CarrierPartsHint => T(
-		"Сейчас Д — сколько получит перевозчик (его настройки и скидка), К — что останется платформе.",
-		"Now D is what the carrier gets (its settings and rebate), C is what stays with the platform.");
+		"Сейчас Д — сколько получит перевозчик после своей скидки, К — что останется платформе.",
+		"Now D is what the carrier gets after its rebate, C is what stays with the platform.");
 	public string MaterialShort => T("М", "M");
 	public string DeliveryShort => T("Д", "D");
 	public string CommissionShort => T("К", "C");
